@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ARCADE VAULT</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Courier+Prime:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a0a0f}
+button{font-family:inherit}
+.av{position:relative;min-height:100vh;background:radial-gradient(ellipse at 50% -8%,rgba(255,0,110,.2),transparent 55%),#0a0a0f;color:#cfe9f0;font-family:'Courier Prime',monospace;font-size:16px;line-height:1.5;overflow-x:hidden}
+.px{font-family:'Press Start 2P',monospace;letter-spacing:.02em;line-height:1.5}
+.wrap{position:relative;z-index:1}
+.container{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px}
+
+/* fondo: scanlines + rejilla en perspectiva */
+.scan{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.26) 3px,rgba(0,0,0,0) 4px)}
+.scan::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.5) 100%)}
+.floor{position:fixed;left:-50%;right:-50%;bottom:0;height:58vh;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(0,245,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,0,110,.28) 1px,transparent 1px);background-size:64px 64px;transform:perspective(520px) rotateX(64deg);transform-origin:50% 100%;animation:gridmove 2.6s linear infinite;-webkit-mask-image:linear-gradient(to top,#000 0%,transparent 92%);mask-image:linear-gradient(to top,#000 0%,transparent 92%)}
+@keyframes gridmove{from{background-position:0 0,0 0}to{background-position:0 64px,0 0}}
+
+/* navegación */
+.nav{position:sticky;top:0;z-index:40;background:rgba(10,10,15,.9);backdrop-filter:blur(8px);border-bottom:1px solid rgba(0,245,255,.3);box-shadow:0 0 28px rgba(0,245,255,.1)}
+.nav-in{display:flex;align-items:center;gap:20px;height:68px}
+.logo-btn{background:none;border:0;cursor:pointer;color:#00f5ff;font-size:13px;text-shadow:0 0 8px #00f5ff,0 0 18px rgba(0,245,255,.6);padding:10px 0;min-height:44px;white-space:nowrap}
+.nav-links{display:flex;gap:6px;margin-left:20px}
+.navlink{background:none;border:0;color:#cfe9f0;font-size:15px;padding:10px 14px;min-height:44px;cursor:pointer;position:relative;text-transform:uppercase;letter-spacing:.08em;transition:color .15s}
+.navlink::after{content:"";position:absolute;left:14px;right:14px;bottom:4px;height:3px;background:#00f5ff;box-shadow:0 0 10px #00f5ff;transform:scaleX(0);transition:transform .2s}
+.navlink:hover{color:#fff}
+.navlink:hover::after,.navlink.on::after{transform:scaleX(1)}
+.navlink.on{color:#00f5ff}
+.spacer{flex:1}
+.nav-auth{display:flex;align-items:center;gap:14px}
+.avatar{display:flex;align-items:center;gap:10px}
+.avatar-dot{width:40px;height:40px;border:2px solid #ff006e;box-shadow:0 0 12px rgba(255,0,110,.7);display:flex;align-items:center;justify-content:center;color:#ff006e;font-size:14px;background:rgba(255,0,110,.1)}
+.avatar-name{font-size:14px;color:#cfe9f0;letter-spacing:.06em}
+.linkbtn{background:none;border:0;color:#8fb3c2;cursor:pointer;font-size:14px;text-decoration:underline;padding:10px 4px;min-height:44px}
+.linkbtn:hover{color:#00f5ff}
+.burger{display:none;width:48px;height:48px;background:none;border:2px solid #00f5ff;cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 10px rgba(0,245,255,.4)}
+.burger span{display:block;width:22px;height:3px;background:#00f5ff}
+.drawer-back{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.6);border:0;z-index:50;cursor:pointer;animation:fade .2s ease-out both}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:80%;max-width:320px;background:#0d0d14;border-left:2px solid #00f5ff;box-shadow:-10px 0 40px rgba(0,245,255,.25);z-index:51;padding:24px;display:flex;flex-direction:column;gap:12px;animation:drawerin .25s ease-out both}
+@keyframes drawerin{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.drawer .navlink{text-align:left;font-size:17px;border-bottom:1px solid rgba(0,245,255,.15)}
+
+/* botones pixel */
+.btn{font-family:'Press Start 2P',monospace;font-size:11px;line-height:1.4;color:#00f5ff;background:transparent;border:2px solid #00f5ff;padding:14px 18px;min-height:46px;cursor:pointer;box-shadow:0 0 8px rgba(0,245,255,.45),inset 0 0 8px rgba(0,245,255,.15);transition:background .15s,color .15s,box-shadow .15s,transform .06s;text-transform:uppercase}
+.btn:hover{background:#00f5ff;color:#0a0a0f;box-shadow:0 0 24px #00f5ff}
+.btn:active{transform:scale(.94) translateY(2px)}
+.btn-m{color:#ff006e;border-color:#ff006e;box-shadow:0 0 8px rgba(255,0,110,.5),inset 0 0 8px rgba(255,0,110,.15)}
+.btn-m:hover{background:#ff006e;color:#0a0a0f;box-shadow:0 0 24px #ff006e}
+.btn-y{color:#f5ff00;border-color:#f5ff00;box-shadow:0 0 8px rgba(245,255,0,.45),inset 0 0 8px rgba(245,255,0,.12)}
+.btn-y:hover{background:#f5ff00;color:#0a0a0f;box-shadow:0 0 24px #f5ff00}
+.btn-sm{font-size:10px;padding:11px 14px;min-height:44px}
+.btn-big{font-size:16px;padding:24px 36px;animation:pulse 1.5s ease-in-out infinite}
+.btn-block{width:100%}
+@keyframes pulse{0%,100%{box-shadow:0 0 10px rgba(245,255,0,.5),inset 0 0 10px rgba(245,255,0,.15)}50%{box-shadow:0 0 34px rgba(245,255,0,.95),inset 0 0 18px rgba(245,255,0,.3)}}
+
+/* logotipo y textos */
+.logo{margin:0;color:#00f5ff;font-size:clamp(26px,6vw,60px);text-shadow:0 0 6px #00f5ff,0 0 20px rgba(0,245,255,.8),0 0 50px rgba(0,245,255,.5),3px 3px 0 rgba(255,0,110,.7);animation:flicker 5s linear infinite}
+@keyframes flicker{0%,18%,22%,25%,53%,57%,100%{opacity:1}20%,24%,55%{opacity:.45}}
+.sub{margin:22px 0 0;color:#f5ff00;font-size:clamp(10px,1.8vw,15px);text-shadow:0 0 10px rgba(245,255,0,.7);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{0%,60%{opacity:1}61%,100%{opacity:.25}}
+.h2{margin:0;font-size:clamp(18px,3.4vw,30px);color:#00f5ff;text-shadow:0 0 8px #00f5ff,0 0 24px rgba(0,245,255,.5)}
+.screen-in{animation:slidein .28s ease-out both}
+@keyframes slidein{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}
+.muted{color:#9bb7c4}
+
+/* temas por juego */
+.t-cy{--c:#00f5ff;--c2:#ff006e}
+.t-mg{--c:#ff006e;--c2:#00f5ff}
+.t-ye{--c:#f5ff00;--c2:#ff006e}
+
+/* búsqueda y filtros */
+.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:32px}
+.field{width:100%;background:#07070c;color:#e8f7ff;border:2px solid rgba(0,245,255,.45);padding:14px 16px;min-height:48px;font-family:'Courier Prime',monospace;font-size:16px;outline:none;transition:box-shadow .15s,border-color .15s}
+.field::placeholder{color:#7f9aa8}
+.field:focus{border-color:#00f5ff;box-shadow:0 0 0 1px #00f5ff,0 0 18px rgba(0,245,255,.6),inset 0 0 12px rgba(0,245,255,.12)}
+.chip{font-family:'Press Start 2P',monospace;font-size:10px;color:#9bb7c4;background:transparent;border:2px solid rgba(155,183,196,.4);padding:12px 14px;min-height:44px;cursor:pointer;transition:all .15s}
+.chip:hover{color:#00f5ff;border-color:#00f5ff}
+.chip.on{color:#0a0a0f;background:#00f5ff;border-color:#00f5ff;box-shadow:0 0 16px rgba(0,245,255,.7)}
+
+/* tarjetas de juego */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px}
+.card{position:relative;background:linear-gradient(180deg,#12121b,#0b0b12);border:2px solid var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent),inset 0 0 20px color-mix(in srgb,var(--c) 10%,transparent);display:flex;flex-direction:column;transition:transform .25s ease,box-shadow .25s ease;transform:perspective(800px) rotateX(0) rotateY(0)}
+.card:hover{transform:perspective(800px) translateY(-8px) scale(1.04) rotateX(2deg) rotateY(-3deg);box-shadow:0 0 34px var(--c),0 18px 40px rgba(0,0,0,.6),inset 0 0 28px color-mix(in srgb,var(--c) 22%,transparent);z-index:2}
+.cover{position:relative;height:150px;overflow:hidden;border-bottom:2px solid var(--c);background:radial-gradient(ellipse at 50% 120%,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%),#06060c}
+.cover svg{position:absolute;left:0;top:0;width:100%;height:100%;color:var(--c)}
+.cover::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,0,0,.3) 3px,transparent 4px)}
+.cat{position:absolute;left:10px;top:10px;z-index:2;font-family:'Press Start 2P',monospace;font-size:9px;color:#0a0a0f;background:var(--c);padding:6px 8px}
+.card-body{padding:18px;display:flex;flex-direction:column;gap:12px;flex:1}
+.card-title{margin:0;font-size:14px;color:var(--c);text-shadow:0 0 8px var(--c)}
+.card-desc{margin:0;font-size:15px;color:#cfe9f0;flex:1}
+.best{display:flex;flex-direction:column;gap:4px;border:1px dashed rgba(245,255,0,.55);padding:10px;background:rgba(245,255,0,.05)}
+.best-l{font-family:'Press Start 2P',monospace;font-size:8px;color:#f5ff00}
+.best-v{font-family:'Press Start 2P',monospace;font-size:14px;color:#fff;text-shadow:0 0 8px rgba(245,255,0,.8)}
+.empty{text-align:center;padding:60px 16px;border:2px dashed rgba(255,0,110,.6);color:#ff6fa6}
+
+/* detalle */
+.detail{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.detail-main{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:26px}
+.detail-title{margin:0;font-size:clamp(22px,4.6vw,44px);color:var(--c);text-shadow:0 0 8px var(--c),0 0 30px color-mix(in srgb,var(--c) 60%,transparent)}
+.detail-cover{height:220px}
+.panel{flex:1 1 360px;min-width:0;background:rgba(10,10,18,.92);border:2px solid #ff006e;box-shadow:0 0 20px rgba(255,0,110,.45),inset 0 0 24px rgba(255,0,110,.1);padding:22px}
+.panel-t{margin:0 0 16px;font-size:12px;color:#ff006e;text-shadow:0 0 8px #ff006e}
+.lrow{display:grid;grid-template-columns:44px 1fr 96px 92px;gap:8px;align-items:center;padding:9px 6px;border-bottom:1px solid rgba(0,245,255,.14);font-size:14px}
+.lrow .sc{font-family:'Press Start 2P',monospace;font-size:10px;color:#f5ff00;text-align:right}
+.lrow .rk{font-family:'Press Start 2P',monospace;font-size:10px;color:#9bb7c4}
+.lrow .dt{color:#9bb7c4;text-align:right;font-size:13px}
+.lrow.gold .rk,.lrow.gold .nm{color:#ffd24a;text-shadow:0 0 8px #ffb800}
+.lrow.silver .rk,.lrow.silver .nm{color:#e3ecf5;text-shadow:0 0 8px #aebfd0}
+.lrow.bronze .rk,.lrow.bronze .nm{color:#ff9a4d;text-shadow:0 0 8px #ff6a00}
+.lrow.me{background:rgba(0,245,255,.1);outline:1px solid #00f5ff}
+.btnrow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+
+/* reproductor */
+.hud{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;background:rgba(10,10,18,.92);border:2px solid #00f5ff;box-shadow:0 0 16px rgba(0,245,255,.4);padding:14px 18px;margin-bottom:22px}
+.hud-i{display:flex;flex-direction:column;gap:6px}
+.hud-l{font-family:'Press Start 2P',monospace;font-size:8px;color:#9bb7c4}
+.hud-v{font-family:'Press Start 2P',monospace;font-size:14px;color:#f5ff00;text-shadow:0 0 8px rgba(245,255,0,.7)}
+.bezel{background:linear-gradient(145deg,#22222d,#0c0c11);border-radius:36px;padding:28px;box-shadow:0 0 0 3px #2c2c3a,0 0 46px rgba(0,245,255,.28),0 34px 60px rgba(0,0,0,.75),inset 0 0 22px #000}
+.crt{position:relative;border-radius:30px / 24px;overflow:hidden;aspect-ratio:4/3;background:#04040a;box-shadow:inset 0 0 70px rgba(0,245,255,.3),inset 0 0 10px #000,0 0 0 4px #050509}
+.crt::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.7) 100%),repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,0,0,.28) 3px,transparent 4px)}
+.stage{position:absolute;left:0;top:0;right:0;bottom:0}
+.bricks{position:absolute;left:8%;right:8%;top:14%;height:26%;background-image:linear-gradient(90deg,#0a0a0f 3px,transparent 3px),linear-gradient(0deg,#0a0a0f 3px,transparent 3px),linear-gradient(to bottom,#ff006e 0 33%,#f5ff00 33% 66%,#00f5ff 66% 100%);background-size:10% 33.33%,10% 33.33%,100% 100%;box-shadow:0 0 24px rgba(255,0,110,.35)}
+.ball{position:absolute;width:14px;height:14px;background:#fff;box-shadow:0 0 14px #fff,0 0 28px #00f5ff;animation:ballx 2.6s linear infinite alternate}
+.ball::before{content:"";position:absolute;left:0;top:0;width:14px;height:14px;background:#fff;animation:bally 1.7s linear infinite alternate}
+@keyframes ballx{from{left:10%}to{left:88%}}
+@keyframes bally{from{transform:translateY(190px)}to{transform:translateY(0)}}
+.ball{top:44%}
+.pad{position:absolute;bottom:8%;width:22%;height:14px;background:#00f5ff;box-shadow:0 0 18px #00f5ff;animation:padx 2.6s ease-in-out infinite alternate}
+@keyframes padx{from{left:6%}to{left:72%}}
+.stage.paused *{animation-play-state:paused !important}
+.stage-tag{position:absolute;left:0;right:0;bottom:3%;text-align:center;font-size:12px;color:#7fa3b3;z-index:3}
+.pause-ov{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:5;color:#f5ff00;font-size:clamp(16px,3vw,28px);text-shadow:0 0 14px #f5ff00;animation:blink 1s steps(1) infinite}
+.sim{margin-top:22px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+
+/* modal */
+.modal-back{position:fixed;left:0;top:0;right:0;bottom:0;z-index:55;background:rgba(3,3,8,.85);display:flex;align-items:center;justify-content:center;padding:20px;animation:fade .25s ease-out both}
+.modal{width:100%;max-width:520px;background:#0b0b13;border:3px solid #ff006e;box-shadow:0 0 50px rgba(255,0,110,.7),inset 0 0 30px rgba(255,0,110,.12);padding:34px 28px;text-align:center;display:flex;flex-direction:column;gap:20px;animation:pop .3s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.over-t{margin:0;font-size:clamp(20px,4.6vw,30px);color:#ff006e;text-shadow:0 0 12px #ff006e,0 0 34px rgba(255,0,110,.7)}
+.over-s{font-size:clamp(20px,5vw,34px);color:#f5ff00;text-shadow:0 0 14px rgba(245,255,0,.8)}
+.typed{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#00f5ff;text-shadow:0 0 10px #00f5ff}
+.typed.cursor::after{content:"█";margin-left:4px;animation:blink .8s steps(1) infinite}
+
+/* autenticación */
+.auth-card{width:100%;max-width:460px;margin:0 auto;background:rgba(10,10,18,.94);border:2px solid #00f5ff;box-shadow:0 0 30px rgba(0,245,255,.45),inset 0 0 26px rgba(0,245,255,.08);padding:34px 28px;display:flex;flex-direction:column;gap:20px}
+.tabs{display:flex;border:2px solid rgba(0,245,255,.4)}
+.tab{flex:1;font-family:'Press Start 2P',monospace;font-size:10px;line-height:1.4;padding:16px 8px;min-height:48px;background:transparent;color:#9bb7c4;border:0;cursor:pointer}
+.tab.on{background:#00f5ff;color:#0a0a0f}
+.lbl{display:block;font-family:'Press Start 2P',monospace;font-size:9px;color:#00f5ff;margin-bottom:8px}
+.fgroup{display:flex;flex-direction:column;gap:16px}
+.or{display:flex;align-items:center;gap:12px;color:#7f9aa8;font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:rgba(155,183,196,.35)}
+.social{display:flex;gap:12px;flex-wrap:wrap}
+.social .btn{flex:1 1 120px}
+.msg{margin:0;color:#ff6fa6;font-size:14px;text-align:center}
+
+/* salón de la fama */
+.htabs{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0}
+.table{background:rgba(10,10,18,.92);border:2px solid #00f5ff;box-shadow:0 0 22px rgba(0,245,255,.35);overflow-x:auto}
+.trow{display:grid;grid-template-columns:90px 1fr 170px 130px;gap:10px;align-items:center;padding:14px 20px;border-bottom:1px solid rgba(0,245,255,.15);min-width:0}
+.trow.head{background:rgba(0,245,255,.12);font-family:'Press Start 2P',monospace;font-size:10px;color:#00f5ff}
+.trow .rk{font-family:'Press Start 2P',monospace;font-size:12px}
+.trow .sc{font-family:'Press Start 2P',monospace;font-size:12px;color:#f5ff00;text-align:right}
+.trow .dt{text-align:right;color:#9bb7c4}
+.trow .nm{font-size:17px;letter-spacing:.05em}
+.trow.gold{background:linear-gradient(90deg,rgba(255,200,0,.2),transparent);box-shadow:inset 4px 0 0 #ffc400}
+.trow.silver{background:linear-gradient(90deg,rgba(200,215,230,.18),transparent);box-shadow:inset 4px 0 0 #d6e2ef}
+.trow.bronze{background:linear-gradient(90deg,rgba(255,120,30,.18),transparent);box-shadow:inset 4px 0 0 #ff8a3d}
+.trow.gold .rk,.trow.gold .nm{color:#ffd24a;text-shadow:0 0 10px #ffb800}
+.trow.silver .rk,.trow.silver .nm{color:#eef4fa;text-shadow:0 0 10px #aebfd0}
+.trow.bronze .rk,.trow.bronze .nm{color:#ff9a4d;text-shadow:0 0 10px #ff6a00}
+.trow.me{outline:1px solid #00f5ff;outline-offset:-1px}
+.rise0{animation:riseA .45s ease-out both}
+.rise1{animation:riseB .45s ease-out both}
+@keyframes riseA{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.mine{margin-top:26px;border:2px solid #f5ff00;box-shadow:0 0 22px rgba(245,255,0,.4);padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;background:rgba(245,255,0,.05)}
+.mine-l{font-size:11px;color:#f5ff00;text-shadow:0 0 8px rgba(245,255,0,.8)}
+.mine-v{font-size:20px;color:#fff}
+
+.foot{border-top:1px solid rgba(0,245,255,.2);padding:26px 0 36px;text-align:center;font-size:13px;color:#7f9aa8}
+
+@media (max-width:820px){
+ .nav-links,.nav-auth{display:none}
+ .burger{display:flex}
+ .container{padding-left:16px;padding-right:16px}
+ .bezel{padding:14px;border-radius:24px}
+ .lrow{grid-template-columns:36px 1fr 86px}
+ .lrow .dt{display:none}
+ .trow{grid-template-columns:56px 1fr 110px;padding:12px}
+ .trow .c-date{display:none}
+}
+@media (max-width:480px){
+ .btn-big{font-size:13px;padding:20px 22px}
+ .grid{grid-template-columns:1fr}
+ .hud{gap:12px 18px}
+}
+@media (prefers-reduced-motion:reduce){
+ .floor,.logo,.sub,.btn-big,.ball,.pad{animation:none}
+}
+</style>
+</helmet>
+
+<div class="av">
+<div class="floor" aria-hidden="true"></div>
+<div class="scan" aria-hidden="true"></div>
+
+<div class="wrap">
+
+<!-- ===== NAVEGACIÓN ===== -->
+<header class="nav">
+ <div class="container nav-in">
+  <button class="logo-btn px" onClick="{{ goLibrary }}">ARCADE VAULT</button>
+  <nav class="nav-links" aria-label="Principal">
+   <button class="navlink {{ navLib }}" onClick="{{ goLibrary }}">Biblioteca</button>
+   <button class="navlink {{ navHall }}" onClick="{{ goHall }}">Salón de la Fama</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="nav-auth">
+   <sc-if value="{{ loggedOut }}" hint-placeholder-val="{{ true }}">
+    <button class="btn btn-sm" onClick="{{ goAuth }}">Iniciar Sesión</button>
+   </sc-if>
+   <sc-if value="{{ loggedIn }}" hint-placeholder-val="{{ false }}">
+    <div class="avatar">
+     <div class="avatar-dot px">{{ initial }}</div>
+     <span class="avatar-name">{{ userName }}</span>
+     <button class="linkbtn" onClick="{{ logout }}">Salir</button>
+    </div>
+   </sc-if>
+  </div>
+  <button class="burger" aria-label="Abrir menú" onClick="{{ toggleMenu }}"><span></span><span></span><span></span></button>
+ </div>
+</header>
+
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+ <button class="drawer-back" aria-label="Cerrar menú" onClick="{{ toggleMenu }}"></button>
+ <aside class="drawer" aria-label="Menú móvil">
+  <div class="px" style="color:#00f5ff;font-size:12px;margin-bottom:12px">MENÚ</div>
+  <button class="navlink {{ navLib }}" onClick="{{ goLibrary }}">Biblioteca</button>
+  <button class="navlink {{ navHall }}" onClick="{{ goHall }}">Salón de la Fama</button>
+  <sc-if value="{{ loggedOut }}" hint-placeholder-val="{{ true }}">
+   <button class="btn btn-m" style="margin-top:12px" onClick="{{ goAuth }}">Iniciar Sesión</button>
+  </sc-if>
+  <sc-if value="{{ loggedIn }}" hint-placeholder-val="{{ false }}">
+   <div class="avatar" style="margin-top:12px">
+    <div class="avatar-dot px">{{ initial }}</div>
+    <span class="avatar-name">{{ userName }}</span>
+   </div>
+   <button class="btn btn-sm" onClick="{{ logout }}">Cerrar Sesión</button>
+  </sc-if>
+ </aside>
+</sc-if>
+
+<main>
+
+<!-- ===== 1. BIBLIOTECA ===== -->
+<sc-if value="{{ isLibrary }}" hint-placeholder-val="{{ true }}">
+<section class="container screen-in" style="padding-top:56px;padding-bottom:80px">
+ <div style="text-align:center;margin-bottom:48px">
+  <h1 class="px logo">ARCADE VAULT</h1>
+  <p class="px sub">INSERTA UNA MONEDA PARA JUGAR</p>
+ </div>
+
+ <div class="filters">
+  <div style="flex:1 1 300px;min-width:0">
+   <label for="buscar" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Buscar juegos</label>
+   <input id="buscar" class="field" type="search" placeholder="Buscar juego o categoría..." onInput="{{ onSearch }}">
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+   <sc-for list="{{ cats }}" as="c" hint-placeholder-count="4">
+    <button class="chip {{ c.cls }}" onClick="{{ c.pick }}">{{ c.label }}</button>
+   </sc-for>
+  </div>
+ </div>
+
+ <div class="grid">
+  <sc-for list="{{ games }}" as="g" hint-placeholder-count="6">
+   <article class="card {{ g.theme }}">
+    <div class="cover">
+     <span class="cat">{{ g.cat }}</span>
+     <sc-if value="{{ g.isArk }}" hint-placeholder-val="{{ false }}">
+      <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+       <g fill="currentColor"><rect x="30" y="34" width="30" height="12"></rect><rect x="64" y="34" width="30" height="12"></rect><rect x="98" y="34" width="30" height="12"></rect><rect x="132" y="34" width="30" height="12"></rect><rect x="166" y="34" width="30" height="12"></rect></g>
+       <g fill="#ff006e"><rect x="30" y="50" width="30" height="12"></rect><rect x="64" y="50" width="30" height="12"></rect><rect x="98" y="50" width="30" height="12"></rect><rect x="132" y="50" width="30" height="12"></rect><rect x="166" y="50" width="30" height="12"></rect></g>
+       <g fill="#f5ff00"><rect x="30" y="66" width="30" height="12"></rect><rect x="64" y="66" width="30" height="12"></rect><rect x="132" y="66" width="30" height="12"></rect><rect x="166" y="66" width="30" height="12"></rect></g>
+       <rect x="150" y="104" width="10" height="10" fill="#fff"></rect>
+       <rect x="84" y="130" width="64" height="9" fill="currentColor"></rect>
+      </svg>
+     </sc-if>
+     <sc-if value="{{ g.isTet }}" hint-placeholder-val="{{ false }}">
+      <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+       <g fill="currentColor"><rect x="60" y="110" width="20" height="20"></rect><rect x="82" y="110" width="20" height="20"></rect><rect x="104" y="110" width="20" height="20"></rect><rect x="82" y="88" width="20" height="20"></rect></g>
+       <g fill="#00f5ff"><rect x="128" y="110" width="20" height="20"></rect><rect x="150" y="110" width="20" height="20"></rect><rect x="150" y="88" width="20" height="20"></rect><rect x="172" y="88" width="20" height="20"></rect></g>
+       <g fill="#f5ff00"><rect x="104" y="88" width="20" height="20"></rect><rect x="104" y="66" width="20" height="20"></rect><rect x="126" y="66" width="20" height="20"></rect><rect x="126" y="88" width="20" height="20"></rect></g>
+       <g fill="#ff006e" opacity=".85"><rect x="108" y="14" width="20" height="20"></rect><rect x="108" y="36" width="20" height="20"></rect><rect x="130" y="36" width="20" height="20"></rect></g>
+      </svg>
+     </sc-if>
+     <sc-if value="{{ g.isSna }}" hint-placeholder-val="{{ false }}">
+      <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+       <g fill="currentColor"><rect x="40" y="100" width="16" height="16"></rect><rect x="58" y="100" width="16" height="16"></rect><rect x="76" y="100" width="16" height="16"></rect><rect x="94" y="100" width="16" height="16"></rect><rect x="94" y="82" width="16" height="16"></rect><rect x="94" y="64" width="16" height="16"></rect><rect x="112" y="64" width="16" height="16"></rect><rect x="130" y="64" width="16" height="16"></rect><rect x="148" y="64" width="16" height="16"></rect><rect x="148" y="46" width="16" height="16"></rect></g>
+       <rect x="166" y="46" width="16" height="16" fill="#fff"></rect>
+       <rect x="198" y="100" width="14" height="14" fill="#ff006e"></rect>
+      </svg>
+     </sc-if>
+     <sc-if value="{{ g.isPac }}" hint-placeholder-val="{{ false }}">
+      <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+       <g fill="none" stroke="#00f5ff" stroke-width="4"><rect x="24" y="22" width="192" height="106" rx="8"></rect><rect x="56" y="46" width="48" height="22"></rect><rect x="136" y="46" width="48" height="22"></rect><rect x="56" y="84" width="128" height="14"></rect></g>
+       <g fill="currentColor"><rect x="38" y="36" width="6" height="6"></rect><rect x="62" y="36" width="6" height="6"></rect><rect x="86" y="36" width="6" height="6"></rect><rect x="110" y="36" width="6" height="6"></rect><rect x="134" y="36" width="6" height="6"></rect><rect x="158" y="36" width="6" height="6"></rect><rect x="182" y="36" width="6" height="6"></rect><rect x="38" y="76" width="6" height="6"></rect><rect x="62" y="108" width="6" height="6"></rect><rect x="86" y="108" width="6" height="6"></rect><rect x="110" y="108" width="6" height="6"></rect><rect x="134" y="108" width="6" height="6"></rect><rect x="158" y="108" width="6" height="6"></rect></g>
+       <rect x="196" y="74" width="14" height="14" fill="#ff006e"></rect>
+      </svg>
+     </sc-if>
+     <sc-if value="{{ g.isSpa }}" hint-placeholder-val="{{ false }}">
+      <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+       <g fill="currentColor"><rect x="44" y="24" width="18" height="12"></rect><rect x="74" y="24" width="18" height="12"></rect><rect x="104" y="24" width="18" height="12"></rect><rect x="134" y="24" width="18" height="12"></rect><rect x="164" y="24" width="18" height="12"></rect></g>
+       <g fill="#f5ff00"><rect x="44" y="44" width="18" height="12"></rect><rect x="74" y="44" width="18" height="12"></rect><rect x="104" y="44" width="18" height="12"></rect><rect x="134" y="44" width="18" height="12"></rect><rect x="164" y="44" width="18" height="12"></rect></g>
+       <g fill="#00f5ff"><rect x="40" y="104" width="30" height="10"></rect><rect x="105" y="104" width="30" height="10"></rect><rect x="170" y="104" width="30" height="10"></rect></g>
+       <rect x="118" y="74" width="4" height="18" fill="#fff"></rect>
+       <polygon points="120,126 108,140 132,140" fill="#ff006e"></polygon>
+      </svg>
+     </sc-if>
+     <sc-if value="{{ g.isAst }}" hint-placeholder-val="{{ false }}">
+      <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+       <g fill="none" stroke="currentColor" stroke-width="3"><polygon points="40,40 70,28 92,46 84,74 52,78 34,62"></polygon><polygon points="160,24 196,34 206,64 178,80 150,60"></polygon><polygon points="170,108 196,100 214,122 190,138 166,130"></polygon></g>
+       <polygon points="110,84 98,110 122,110" fill="none" stroke="#00f5ff" stroke-width="3"></polygon>
+       <g fill="#fff"><rect x="108" y="62" width="4" height="4"></rect><rect x="108" y="48" width="4" height="4"></rect></g>
+       <g fill="#ff006e"><rect x="30" y="112" width="5" height="5"></rect><rect x="80" y="130" width="5" height="5"></rect></g>
+      </svg>
+     </sc-if>
+    </div>
+    <div class="card-body">
+     <h2 class="px card-title">{{ g.name }}</h2>
+     <p class="card-desc">{{ g.short }}</p>
+     <div class="best"><span class="best-l">MEJOR PUNTUACIÓN</span><span class="best-v">{{ g.best }}</span></div>
+     <button class="btn btn-block {{ g.btn }}" onClick="{{ g.open }}">JUGAR</button>
+    </div>
+   </article>
+  </sc-for>
+ </div>
+
+ <sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
+  <div class="empty px" style="font-size:12px;line-height:2">SIN RESULTADOS<br><span style="font-family:'Courier Prime',monospace;font-size:15px">Prueba con otro nombre o categoría.</span></div>
+ </sc-if>
+</section>
+</sc-if>
+
+<!-- ===== 2. DETALLE DEL JUEGO ===== -->
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<section class="container screen-in {{ cur.theme }}" style="padding-top:48px;padding-bottom:80px">
+ <div class="detail">
+  <div class="detail-main">
+   <button class="linkbtn" style="align-self:flex-start;font-size:15px" onClick="{{ goLibrary }}">← VOLVER AL VAULT</button>
+   <h1 class="px detail-title">{{ cur.name }}</h1>
+   <div><span class="px" style="font-size:10px;background:var(--c);color:#0a0a0f;padding:7px 10px">{{ cur.cat }}</span></div>
+   <p style="margin:0;font-size:18px;max-width:560px">{{ cur.long }}</p>
+   <div class="best" style="max-width:320px"><span class="best-l">MEJOR PUNTUACIÓN</span><span class="best-v">{{ cur.best }}</span></div>
+   <div class="btnrow">
+    <button class="btn btn-y btn-big" onClick="{{ play }}">JUGAR AHORA</button>
+    <button class="btn btn-m" onClick="{{ goLibrary }}">VOLVER AL VAULT</button>
+   </div>
+  </div>
+  <aside class="panel" aria-label="Mejores puntuaciones">
+   <h2 class="px panel-t">MEJORES PUNTUACIONES</h2>
+   <sc-for list="{{ detailRows }}" as="r" hint-placeholder-count="10">
+    <div class="lrow {{ r.cls }}">
+     <span class="rk">{{ r.rank }}</span>
+     <span class="nm">{{ r.name }}</span>
+     <span class="sc">{{ r.score }}</span>
+     <span class="dt">{{ r.date }}</span>
+    </div>
+   </sc-for>
+  </aside>
+ </div>
+</section>
+</sc-if>
+
+<!-- ===== 3. REPRODUCTOR ===== -->
+<sc-if value="{{ isPlayer }}" hint-placeholder-val="{{ false }}">
+<section class="container screen-in" style="padding-top:36px;padding-bottom:80px;max-width:900px">
+ <div class="hud" role="status">
+  <div class="hud-i"><span class="hud-l">PUNTUACIÓN</span><span class="hud-v">{{ scoreFmt }}</span></div>
+  <div class="hud-i"><span class="hud-l">VIDAS</span><span class="hud-v">{{ lives }}</span></div>
+  <div class="hud-i"><span class="hud-l">NIVEL</span><span class="hud-v">{{ level }}</span></div>
+  <div class="hud-i"><span class="hud-l">JUGADOR</span><span class="hud-v" style="color:#00f5ff">{{ playerName }}</span></div>
+  <div class="spacer"></div>
+  <button class="btn btn-y btn-sm" onClick="{{ togglePause }}">{{ pauseLabel }}</button>
+  <button class="btn btn-m btn-sm" onClick="{{ exitGame }}">SALIR</button>
+ </div>
+
+ <div class="bezel">
+  <div class="crt">
+   <!-- AQUÍ SE MONTA EL JUEGO REAL: iframe con sandbox="allow-scripts" apuntando al archivo HTML del juego -->
+   <div class="stage {{ pausedCls }}">
+    <div class="px" style="position:absolute;left:5%;top:5%;font-size:10px;color:#00f5ff;z-index:3">{{ cur.name }}</div>
+    <div class="bricks"></div>
+    <div class="ball"></div>
+    <div class="pad"></div>
+    <div class="stage-tag">ÁREA DE JUEGO · AQUÍ SE CARGA EL IFRAME DEL JUEGO (SANDBOX)</div>
+   </div>
+   <sc-if value="{{ paused }}" hint-placeholder-val="{{ false }}">
+    <div class="pause-ov px">PAUSA</div>
+   </sc-if>
+  </div>
+ </div>
+
+ <div class="sim">
+  <span class="muted" style="font-size:14px;max-width:520px">Demostración: la puntuación avanza sola. Usa el botón para forzar el final de la partida.</span>
+  <button class="btn btn-sm" onClick="{{ forceEnd }}">SIMULAR FIN DEL JUEGO</button>
+ </div>
+</section>
+
+<sc-if value="{{ over }}" hint-placeholder-val="{{ false }}">
+ <div class="modal-back">
+  <div class="modal" role="dialog" aria-label="Fin del juego">
+   <h2 class="px over-t">FIN DEL JUEGO</h2>
+   <div>
+    <div class="px muted" style="font-size:10px;margin-bottom:12px">PUNTUACIÓN FINAL</div>
+    <div class="px over-s">{{ scoreFmt }}</div>
+    <div style="margin-top:10px">JUGADOR: <strong style="color:#00f5ff">{{ playerName }}</strong></div>
+   </div>
+   <sc-if value="{{ canSave }}" hint-placeholder-val="{{ true }}">
+    <button class="btn btn-y btn-block" onClick="{{ saveScore }}">GUARDAR PUNTUACIÓN</button>
+   </sc-if>
+   <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}">
+    <div class="px typed {{ cursorCls }}">{{ typed }}</div>
+   </sc-if>
+   <div style="display:flex;flex-wrap:wrap;gap:14px">
+    <button class="btn btn-block" style="flex:1 1 200px" onClick="{{ play }}">JUGAR DE NUEVO</button>
+    <button class="btn btn-m btn-block" style="flex:1 1 200px" onClick="{{ goLibrary }}">VOLVER AL VAULT</button>
+   </div>
+  </div>
+ </div>
+</sc-if>
+</sc-if>
+
+<!-- ===== 4. AUTENTICACIÓN ===== -->
+<sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
+<section class="container screen-in" style="padding-top:56px;padding-bottom:90px">
+ <div class="auth-card">
+  <div style="text-align:center"><div class="px logo" style="font-size:clamp(18px,4vw,26px)">ARCADE VAULT</div></div>
+  <div class="tabs">
+   <button class="tab {{ tabLoginCls }}" onClick="{{ setLogin }}">INICIAR SESIÓN</button>
+   <button class="tab {{ tabRegCls }}" onClick="{{ setRegister }}">CREAR CUENTA</button>
+  </div>
+  <div class="fgroup">
+   <div>
+    <label class="lbl" for="usr">USUARIO</label>
+    <input id="usr" class="field" type="text" autocomplete="username" placeholder="Tu nombre de jugador" onInput="{{ onUser }}">
+   </div>
+   <sc-if value="{{ isRegister }}" hint-placeholder-val="{{ false }}">
+    <div>
+     <label class="lbl" for="mail">CORREO ELECTRÓNICO</label>
+     <input id="mail" class="field" type="email" autocomplete="email" placeholder="correo@ejemplo.com" onInput="{{ onMail }}">
+    </div>
+   </sc-if>
+   <div>
+    <label class="lbl" for="pwd">CONTRASEÑA</label>
+    <input id="pwd" class="field" type="password" autocomplete="current-password" placeholder="••••••••" onInput="{{ onPass }}">
+   </div>
+   <!-- BACKEND: aquí se conectaría la API REST o Supabase Auth (signInWithPassword / signUp) -->
+   <button class="btn btn-block" onClick="{{ authSubmit }}">{{ submitLabel }}</button>
+   <sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}">
+    <p class="msg" role="alert">{{ authMsg }}</p>
+   </sc-if>
+  </div>
+  <div class="or">O CONTINÚA CON</div>
+  <div class="social">
+   <button class="btn btn-sm btn-m" onClick="{{ socialGoogle }}">GOOGLE</button>
+   <button class="btn btn-sm btn-m" onClick="{{ socialGithub }}">GITHUB</button>
+  </div>
+  <button class="btn btn-y btn-block" onClick="{{ guest }}">JUGAR COMO INVITADO</button>
+  <p class="muted" style="margin:0;font-size:13px;text-align:center">Como invitado tus puntuaciones solo se guardan en este dispositivo.</p>
+ </div>
+</section>
+</sc-if>
+
+<!-- ===== 5. SALÓN DE LA FAMA ===== -->
+<sc-if value="{{ isHall }}" hint-placeholder-val="{{ false }}">
+<section class="container screen-in {{ hallTheme }}" style="padding-top:48px;padding-bottom:80px">
+ <h1 class="px h2">SALÓN DE LA FAMA</h1>
+ <div class="htabs" role="tablist" aria-label="Juegos">
+  <sc-for list="{{ hallTabs }}" as="t" hint-placeholder-count="6">
+   <button class="chip {{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }}</button>
+  </sc-for>
+ </div>
+
+ <div class="table">
+  <div class="trow head"><span>RANGO</span><span>JUGADOR</span><span style="text-align:right">PUNTUACIÓN</span><span class="c-date" style="text-align:right">FECHA</span></div>
+  <sc-for list="{{ hallRows }}" as="r" hint-placeholder-count="10">
+   <div class="trow {{ r.cls }} {{ r.anim }}" style="animation-delay:{{ r.delay }}">
+    <span class="rk">{{ r.rank }}</span>
+    <span class="nm">{{ r.name }}</span>
+    <span class="sc">{{ r.score }}</span>
+    <span class="dt c-date">{{ r.date }}</span>
+   </div>
+  </sc-for>
+ </div>
+
+ <div class="mine">
+  <span class="px mine-l">TU MEJOR MARCA</span>
+  <sc-if value="{{ mineHas }}" hint-placeholder-val="{{ false }}">
+   <span class="px mine-v">{{ mineScore }}</span>
+   <span class="muted">{{ mineDate }}</span>
+  </sc-if>
+  <sc-if value="{{ mineEmpty }}" hint-placeholder-val="{{ false }}">
+   <span class="muted">Aún no tienes una marca en este juego. ¡Juega una partida!</span>
+  </sc-if>
+  <sc-if value="{{ mineLogin }}" hint-placeholder-val="{{ true }}">
+   <span class="muted">Inicia sesión para ver tu mejor marca.</span>
+   <button class="btn btn-sm btn-y" onClick="{{ goAuth }}">INICIAR SESIÓN</button>
+  </sc-if>
+ </div>
+ <p class="muted" style="font-size:13px;margin-top:18px">Los jugadores y fechas de la tabla son datos de ejemplo.</p>
+</section>
+</sc-if>
+
+</main>
+
+<footer class="foot container">
+ <div class="px" style="font-size:9px;color:#00f5ff;margin-bottom:12px">ARCADE VAULT · © 2026</div>
+ <!-- BACKEND: las puntuaciones se guardan en localStorage; aquí conectar API REST (POST /scores, GET /scores?game=) o Supabase (tabla "scores") para usuarios autenticados -->
+ Modo demostración · las puntuaciones se guardan localmente en tu dispositivo.
+</footer>
+
+</div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  state = {
+    screen: 'library', gameId: 'arkanoid', query: '', cat: 'TODOS',
+    authTab: 'login', user: null, menuOpen: false, hallGame: 'arkanoid', hp: 0,
+    fUser: '', fPass: '', fMail: '', authMsg: '',
+    score: 0, lives: 3, level: 1, paused: false, over: false, saved: false, typed: '', typing: false,
+    local: this.loadLocal()
+  };
+
+  loadLocal() {
+    try { return JSON.parse(localStorage.getItem('arcadevault.scores') || '{}') || {}; } catch (e) { return {}; }
+  }
+  persist(obj) {
+    // BACKEND: para usuarios autenticados, enviar aquí la puntuación a la API REST o a Supabase.
+    try { localStorage.setItem('arcadevault.scores', JSON.stringify(obj)); } catch (e) {}
+  }
+
+  getGames() {
+    return [
+      { id: 'arkanoid', name: 'ARKANOID', cat: 'ARCADE', theme: 't-cy', btn: '', art: 'Ark', base: 48200,
+        short: 'Rompe todos los ladrillos con tu pala y no dejes caer la bola.',
+        long: 'Controla la pala, rebota la bola y destruye cada ladrillo del muro. Atrapa los potenciadores que caen para ampliar tu pala o multiplicar las bolas. Cada nivel es más rápido y más difícil que el anterior.' },
+      { id: 'tetris', name: 'TETRIS', cat: 'PUZLE', theme: 't-mg', btn: 'btn-m', art: 'Tet', base: 126400,
+        short: 'Encaja las piezas que caen y completa líneas para sumar puntos.',
+        long: 'Gira y coloca las piezas para formar líneas completas sin dejar huecos. Cuanto más alta la pila, mayor la tensión: la velocidad aumenta con cada nivel. Encadena varias líneas a la vez para conseguir el máximo de puntos.' },
+      { id: 'snake', name: 'SNAKE', cat: 'ARCADE', theme: 't-ye', btn: 'btn-y', art: 'Sna', base: 1840,
+        short: 'Crece comiendo, pero no choques contigo mismo ni con las paredes.',
+        long: 'Guía a la serpiente por el tablero para comer y crecer. Cada bocado suma puntos y aumenta tu longitud, así que el espacio se reduce rápidamente. Planifica tus giros y evita chocar contigo mismo.' },
+      { id: 'pacman', name: 'PAC-MAN', cat: 'ARCADE', theme: 't-mg', btn: 'btn-m', art: 'Pac', base: 31500,
+        short: 'Recorre el laberinto, come todos los puntos y esquiva a los fantasmas.',
+        long: 'Recorre el laberinto devorando cada punto antes de que te alcancen los fantasmas. Las píldoras de poder te permiten darles la vuelta por unos segundos. Limpia el laberinto completo para pasar al siguiente nivel.' },
+      { id: 'invaders', name: 'SPACE INVADERS', cat: 'DISPAROS', theme: 't-cy', btn: '', art: 'Spa', base: 18700,
+        short: 'Defiende la Tierra de la invasión alienígena antes de que aterricen.',
+        long: 'Dispara al ejército alienígena que desciende fila a fila hacia ti. Usa los escudos para cubrirte y apunta con calma: cada oleada llega más rápida. Elimina a toda la formación para avanzar de nivel.' },
+      { id: 'asteroids', name: 'ASTEROIDS', cat: 'DISPAROS', theme: 't-ye', btn: 'btn-y', art: 'Ast', base: 22350,
+        short: 'Pilota tu nave, destruye asteroides y sobrevive en el espacio.',
+        long: 'Gira, acelera y dispara para romper los asteroides en fragmentos cada vez más pequeños. El espacio no tiene bordes: lo que sale por un lado reaparece por el otro. Sobrevive el mayor tiempo posible y mantén tu combo.' }
+    ];
+  }
+
+  fmt(n) { return String(n).padStart(6, '0'); }
+  pad2(n) { return String(n).padStart(2, '0'); }
+  today() { const d = new Date(); return this.pad2(d.getDate()) + '/' + this.pad2(d.getMonth() + 1) + '/' + d.getFullYear(); }
+
+  seedFor(g, gi) {
+    const names = ['NEO_77', 'KIRA', 'PIXELZ', 'ZORRO', 'LUNA_X', 'TURBO', 'M4X', 'ORBIT', 'NOVA', 'RETRO'];
+    const out = [];
+    for (let i = 0; i < 10; i++) {
+      const sc = Math.round(g.base * (1 - i * 0.085) / 10) * 10;
+      const d = ((i * 5 + gi * 3) % 24) + 1;
+      out.push({ name: names[(i + gi * 3) % names.length], score: sc, date: this.pad2(d) + '/' + (i % 2 ? '11' : '10') + '/2026' });
+    }
+    return out;
+  }
+
+  boardFor(g) {
+    const gi = this.getGames().findIndex(x => x.id === g.id);
+    const loc = this.state.local[g.id] || [];
+    const all = this.seedFor(g, gi).concat(loc).sort((a, b) => b.score - a.score).slice(0, 10);
+    return all.map((e, i) => ({ rank: i + 1, name: e.name, score: e.score, date: e.date, own: !!e.own }));
+  }
+
+  medal(i) { return i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : ''; }
+
+  toTop() { try { window.scrollTo(0, 0); } catch (e) {} }
+  go(screen) { this.setState({ screen: screen, menuOpen: false }); this.toTop(); }
+
+  playerName() { return this.state.user ? this.state.user.name : 'INVITADO'; }
+
+  componentDidMount() {
+    this.tickN = 0;
+    this.timer = setInterval(() => this.onTick(), 100);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+
+  onTick() {
+    const s = this.state;
+    this.tickN++;
+    if (s.typing) {
+      const full = 'PUNTUACIÓN GUARDADA';
+      if (s.typed.length < full.length) this.setState({ typed: full.slice(0, s.typed.length + 1) });
+      else this.setState({ typing: false });
+    }
+    if (s.screen === 'player' && !s.paused && !s.over && this.tickN % 7 === 0) {
+      const n = Math.floor(this.tickN / 7);
+      const score = s.score + 20 + (n % 5) * 10;
+      let lives = s.lives;
+      if (n % 14 === 0) lives = lives - 1;
+      this.setState({ score: score, lives: Math.max(lives, 0), level: Math.floor(score / 400) + 1, over: lives <= 0 });
+    }
+  }
+
+  play() {
+    this.setState({ screen: 'player', score: 0, lives: 3, level: 1, paused: false, over: false, saved: false, typed: '', typing: false, menuOpen: false });
+    this.toTop();
+  }
+
+  saveScore() {
+    const s = this.state;
+    if (s.saved) return;
+    const loc = Object.assign({}, s.local);
+    loc[s.gameId] = (loc[s.gameId] || []).concat([{ name: this.playerName(), score: s.score, date: this.today(), own: true }]);
+    this.persist(loc);
+    this.setState({ local: loc, saved: true, typing: true, typed: '' });
+  }
+
+  authSubmit() {
+    const s = this.state;
+    const reg = s.authTab === 'register';
+    if (!s.fUser.trim()) { this.setState({ authMsg: 'INGRESA TU USUARIO.' }); return; }
+    if (reg && !s.fMail.trim()) { this.setState({ authMsg: 'INGRESA TU CORREO ELECTRÓNICO.' }); return; }
+    if (!s.fPass) { this.setState({ authMsg: 'INGRESA TU CONTRASEÑA.' }); return; }
+    // BACKEND: validar credenciales con la API REST / Supabase antes de continuar.
+    this.setState({ user: { name: s.fUser.trim().toUpperCase().slice(0, 12), guest: false }, authMsg: '', screen: 'library' });
+    this.toTop();
+  }
+
+  renderVals() {
+    const s = this.state;
+    const games = this.getGames();
+    const cur = games.find(g => g.id === s.gameId) || games[0];
+    const boards = {};
+    games.forEach(g => { boards[g.id] = this.boardFor(g); });
+
+    const q = s.query.trim().toLowerCase();
+    const shown = games.filter(g => (s.cat === 'TODOS' || g.cat === s.cat) && (!q || (g.name + ' ' + g.cat).toLowerCase().indexOf(q) >= 0));
+    const card = shown.map(g => ({
+      id: g.id, name: g.name, cat: g.cat, short: g.short, theme: g.theme, btn: g.btn,
+      best: this.fmt(boards[g.id][0].score),
+      isArk: g.art === 'Ark', isTet: g.art === 'Tet', isSna: g.art === 'Sna', isPac: g.art === 'Pac', isSpa: g.art === 'Spa', isAst: g.art === 'Ast',
+      open: () => { this.setState({ gameId: g.id, screen: 'detail' }); this.toTop(); }
+    }));
+
+    const cats = ['TODOS', 'ARCADE', 'PUZLE', 'DISPAROS'].map(c => ({
+      label: c, cls: s.cat === c ? 'on' : '', pick: () => this.setState({ cat: c })
+    }));
+
+    const detailRows = boards[cur.id].map((e, i) => ({
+      rank: e.rank, name: e.name, score: this.fmt(e.score), date: e.date, cls: (this.medal(i) + (e.own ? ' me' : '')).trim()
+    }));
+
+    const hallGame = games.find(g => g.id === s.hallGame) || games[0];
+    const hallRows = boards[hallGame.id].map((e, i) => ({
+      rank: e.rank, name: e.name, score: this.fmt(e.score), date: e.date,
+      cls: (this.medal(i) + (e.own ? ' me' : '')).trim(),
+      anim: 'rise' + s.hp, delay: (i * 70) + 'ms'
+    }));
+    const hallTabs = games.map(g => ({
+      label: g.name, cls: s.hallGame === g.id ? 'on' : '',
+      pick: () => this.setState({ hallGame: g.id, hp: s.hp ? 0 : 1 })
+    }));
+
+    const loggedIn = !!(s.user && !s.user.guest);
+    const mineList = loggedIn ? (s.local[hallGame.id] || []).filter(e => e.name === s.user.name).sort((a, b) => b.score - a.score) : [];
+    const mine = mineList[0];
+
+    const isReg = s.authTab === 'register';
+    const name = s.user ? s.user.name : '';
+
+    return {
+      isLibrary: s.screen === 'library', isDetail: s.screen === 'detail', isPlayer: s.screen === 'player',
+      isAuth: s.screen === 'auth', isHall: s.screen === 'hall',
+      navLib: (s.screen === 'library' || s.screen === 'detail' || s.screen === 'player') ? 'on' : '',
+      navHall: s.screen === 'hall' ? 'on' : '',
+      goLibrary: () => this.go('library'),
+      goHall: () => { this.setState({ screen: 'hall', menuOpen: false, hp: s.hp ? 0 : 1 }); this.toTop(); },
+      goAuth: () => this.go('auth'),
+      toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
+      menuOpen: s.menuOpen,
+      loggedIn: !!s.user, loggedOut: !s.user, userName: name, initial: name ? name.charAt(0) : '',
+      logout: () => { this.setState({ user: null, menuOpen: false, screen: 'library' }); this.toTop(); },
+
+      cats: cats, games: card, noResults: card.length === 0,
+      onSearch: (e) => this.setState({ query: e.target.value }),
+
+      cur: { name: cur.name, cat: cur.cat, long: cur.long, theme: cur.theme, best: this.fmt(boards[cur.id][0].score) },
+      detailRows: detailRows,
+
+      play: () => this.play(),
+      scoreFmt: this.fmt(s.score), lives: s.lives, level: s.level, playerName: this.playerName(),
+      paused: s.paused, pausedCls: s.paused ? 'paused' : '', pauseLabel: s.paused ? 'REANUDAR' : 'PAUSA',
+      togglePause: () => this.setState({ paused: !s.paused }),
+      exitGame: () => { this.setState({ screen: 'detail', over: false, paused: false }); this.toTop(); },
+      forceEnd: () => this.setState({ over: true }),
+      over: s.over, saved: s.saved, canSave: !s.saved, typed: s.typed, cursorCls: s.typing ? 'cursor' : '',
+      saveScore: () => this.saveScore(),
+
+      tabLoginCls: isReg ? '' : 'on', tabRegCls: isReg ? 'on' : '', isRegister: isReg,
+      setLogin: () => this.setState({ authTab: 'login', authMsg: '' }),
+      setRegister: () => this.setState({ authTab: 'register', authMsg: '' }),
+      submitLabel: isReg ? 'CREAR CUENTA' : 'INICIAR SESIÓN',
+      onUser: (e) => this.setState({ fUser: e.target.value }),
+      onPass: (e) => this.setState({ fPass: e.target.value }),
+      onMail: (e) => this.setState({ fMail: e.target.value }),
+      authSubmit: () => this.authSubmit(),
+      authMsg: s.authMsg, hasMsg: !!s.authMsg,
+      socialGoogle: () => this.setState({ authMsg: 'EL INICIO DE SESIÓN CON GOOGLE SE ACTIVA AL CONECTAR EL BACKEND (OAUTH).' }),
+      socialGithub: () => this.setState({ authMsg: 'EL INICIO DE SESIÓN CON GITHUB SE ACTIVA AL CONECTAR EL BACKEND (OAUTH).' }),
+      guest: () => { this.setState({ user: { name: 'INVITADO', guest: true }, authMsg: '', screen: 'library' }); this.toTop(); },
+
+      hallTabs: hallTabs, hallRows: hallRows, hallTheme: hallGame.theme,
+      mineHas: !!mine, mineEmpty: loggedIn && !mine, mineLogin: !loggedIn,
+      mineScore: mine ? this.fmt(mine.score) : '', mineDate: mine ? mine.date : ''
+    };
+  }
+}
+</script>
+</body>
+</html>
