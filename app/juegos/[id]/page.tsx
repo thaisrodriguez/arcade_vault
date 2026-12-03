@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GAMES, fmt, getGame, seededScores } from "../../_lib/data";
+import { GAMES, fmt, gameSeed, getGame, seededScores } from "../../_lib/data";
+
+// Un id desconocido debe responder 404 real, no un 200 con la UI de "no encontrado".
+export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
   return GAMES.map((g) => ({ id: g.id }));
@@ -18,7 +21,7 @@ export default async function GameDetailPage({ params }: PageProps<"/juegos/[id]
   const game = getGame(id);
   if (!game) notFound();
 
-  const scores = seededScores(id.length * 17 + 3, 10);
+  const scores = seededScores(gameSeed(id, 17, 3), 10);
 
   return (
     <div className="av-detail fade-in">

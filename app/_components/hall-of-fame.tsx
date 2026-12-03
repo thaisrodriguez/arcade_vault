@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { GAMES, fmt, getGame, seededScores } from "../_lib/data";
+import { GAMES, fmt, gameSeed, getGame, seededScores } from "../_lib/data";
 import { useUser } from "../_lib/session";
 
 export function HallOfFame() {
   const user = useUser();
   const [tab, setTab] = useState(GAMES[0].id);
-  const rows = useMemo(() => seededScores(tab.length * 23 + 7, 12), [tab]);
+  const rows = useMemo(() => seededScores(gameSeed(tab, 23, 7), 12), [tab]);
   const game = getGame(tab) ?? GAMES[0];
   const youRank = 8 + (tab.length % 4);
   const youScore = (rows[5]?.score ?? 0) - 2400;

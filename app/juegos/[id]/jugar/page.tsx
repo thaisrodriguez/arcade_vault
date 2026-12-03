@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { GamePlayer } from "../../../_components/game-player";
 import { GAMES, getGame } from "../../../_lib/data";
 
+// Un id desconocido debe responder 404 real, no un 200 con la UI de "no encontrado".
+export const ensureStatic = "navigation";
+
 export function generateStaticParams() {
   return GAMES.map((g) => ({ id: g.id }));
 }

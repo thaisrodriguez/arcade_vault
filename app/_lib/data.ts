@@ -124,6 +124,11 @@ export function getGame(id: string): Game | undefined {
   return GAMES.find((g) => g.id === id);
 }
 
+/** Seed unique per game (its position in GAMES), so no two games share a leaderboard. */
+export function gameSeed(id: string, step: number, offset: number): number {
+  return Math.max(0, GAMES.findIndex((g) => g.id === id)) * step + offset;
+}
+
 /** Deterministic mock leaderboard: same seed always yields the same rows. */
 export function seededScores(seed: number, count = 12): ScoreRow[] {
   let s = seed;
