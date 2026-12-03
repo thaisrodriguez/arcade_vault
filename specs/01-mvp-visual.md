@@ -1,6 +1,6 @@
 # SPEC 01 — MVP visual de Arcade Vault
 
-> **Status:** Aprobada
+> **Status:** Implementado
 > **Depends on:** ninguna
 > **Date:** 2026-12-03
 > **Objective:** Implementar las 5 pantallas de `referencias/templates1/` (biblioteca, detalle, reproductor, acceso y salón de la fama) como rutas de Next.js con el tema retro-neón del template, solo la parte visual y sin ningún juego real.
