@@ -8,12 +8,10 @@ Arcade Vault: an online platform to play games and compete for the highest score
 
 The codebase is currently the untouched Create Next App scaffold (`app/layout.tsx`, `app/page.tsx`, `app/globals.css`); no game, scoring or backend code exists yet.
 
-## Commands
 
-- `npm run dev` — start the dev server (http://localhost:3000)
-- `npm run build` — production build
-- `npm run start` — serve the production build
-- `npm run lint` — ESLint (flat config, `eslint-config-next` core-web-vitals + typescript)
+## SKILLS
+Always use /frontend-design to design the user interfaces
+
 
 There is no test runner configured.
 
