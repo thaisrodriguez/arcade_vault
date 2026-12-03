@@ -10,7 +10,7 @@ The codebase is currently the untouched Create Next App scaffold (`app/layout.ts
 
 
 ## SKILLS
-Always use /frontend-design to design the user interfaces. But also, if you consider that for specific things is better, you can use the skill /ui-ux-pro-max.
+Always use /frontend-design to design the user interfaces.
 
 ## Next.js version warning
 
