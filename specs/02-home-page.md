@@ -1,6 +1,6 @@
 # SPEC 02 — Página de inicio (home) de Arcade Vault
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-17
 > **Objective:** Implementar la página de inicio de `referencias/home-about/` (home.jsx y la barra de nav.jsx, sin Acerca de ni Contacto) en `/`, y mover la biblioteca y el catálogo de juegos a `/games`.
