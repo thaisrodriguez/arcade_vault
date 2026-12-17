@@ -1,5 +1,5 @@
-import { Library } from "./_components/library";
+import { Home } from "./_components/home";
 
-export default function Home() {
-  return <Library />;
+export default function HomePage() {
+  return <Home />;
 }
