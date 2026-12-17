@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
 import { GAMES, fmt, type AccentColor, type Game } from "../_lib/data";
+import { useReveal } from "../_lib/use-reveal";
 
 type Feature = {
   icon: "GAMEPAD" | "FREE" | "TROPHY" | "ROCKET";
@@ -93,26 +93,6 @@ const FAQS: Faq[] = [
     a: "Es un proyecto comunitario. Si te gusta, compártelo. Esa es toda la moneda que aceptamos.",
   },
 ];
-
-/** Marca con la clase `in` cada `.reveal` cuando entra en pantalla (una sola vez). */
-function useReveal() {
-  useEffect(() => {
-    const els = document.querySelectorAll(".reveal");
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add("in");
-            io.unobserve(e.target);
-          }
-        });
-      },
-      { threshold: 0.12 },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-}
 
 /** Siluetas pixel decorativas de formas arcade clásicas. */
 function FloatingSilhouettes() {

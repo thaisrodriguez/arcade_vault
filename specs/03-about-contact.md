@@ -1,6 +1,6 @@
 # SPEC 03 — Acerca de y Contacto con envío por correo
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01, SPEC 02
 > **Date:** 2026-12-17
 > **Objective:** Implementar la página Acerca de y Contacto de `referencias/home-about/` en `/about`, con un formulario que envía el mensaje por correo mediante Resend.

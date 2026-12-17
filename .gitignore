@@ -45,3 +45,4 @@ next-env.d.ts
 
 #Correo
 .env.local
+!.env.example
