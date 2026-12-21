@@ -2,7 +2,29 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { signIn } from "../_lib/session";
+import { createClient } from "../_lib/supabase/client";
+
+const NAME_MAX = 10;
+
+function errorMessage(message: string, tab: "in" | "up"): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login")) return "CORREO O CONTRASEÑA INCORRECTOS.";
+  if (m.includes("already registered") || m.includes("already been registered"))
+    return "ESE CORREO YA TIENE UNA CUENTA. INICIA SESIÓN.";
+  if (m.includes("at least") || m.includes("weak"))
+    return "LA CONTRASEÑA DEBE TENER AL MENOS 6 CARACTERES.";
+  if (
+    m.includes("valid email") ||
+    m.includes("invalid email") ||
+    m.includes("is invalid")
+  )
+    return "ESCRIBE UN CORREO VÁLIDO.";
+  if (m.includes("rate limit") || m.includes("too many"))
+    return "DEMASIADOS INTENTOS. ESPERA UN MOMENTO.";
+  return tab === "in"
+    ? "NO SE PUDO INICIAR SESIÓN. INTÉNTALO DE NUEVO."
+    : "NO SE PUDO CREAR LA CUENTA. INTÉNTALO DE NUEVO.";
+}
 
 export function AuthForm() {
   const router = useRouter();
@@ -10,15 +32,49 @@ export function AuthForm() {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [email, setEmail] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    signIn({ name: (user || "PLAYER1").toUpperCase().slice(0, 10) });
-    router.push("/");
+  const switchTab = (next: "in" | "up") => {
+    setTab(next);
+    setError(null);
   };
 
-  const guest = () => {
-    signIn(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    const supabase = createClient();
+    try {
+      if (tab === "in") {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: pass,
+        });
+        if (error) return setError(errorMessage(error.message, tab));
+      } else {
+        const name = user.trim().toUpperCase().slice(0, NAME_MAX);
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password: pass,
+          options: { data: { name } },
+        });
+        if (error) return setError(errorMessage(error.message, tab));
+        // Con "Confirm email" activo no hay sesión: la cuenta existe pero no puede entrar aún.
+        if (!data.session)
+          return setError("CUENTA CREADA. REVISA TU CORREO PARA CONFIRMARLA.");
+      }
+      router.push("/");
+    } catch {
+      setError(errorMessage("", tab));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const guest = async () => {
+    // Invitado = sin sesión (igual que antes): si había una cuenta abierta, se cierra.
+    await createClient().auth.signOut();
     router.push("/");
   };
 
@@ -28,37 +84,62 @@ export function AuthForm() {
         <div className="auth-header">
           <div className="mark"></div>
           <h2 className="neon-cyan">ARCADE VAULT</h2>
-          <div className="mono" style={{ fontSize: 11, color: "var(--ink-faint)", letterSpacing: "0.16em", marginTop: 6 }}>
+          <div
+            className="mono"
+            style={{
+              fontSize: 11,
+              color: "var(--ink-faint)",
+              letterSpacing: "0.16em",
+              marginTop: 6,
+            }}
+          >
             ACCESO AL SISTEMA · v2.6
           </div>
         </div>
 
         <div className="auth-tabs">
-          <button type="button" className={tab === "in" ? "on" : ""} onClick={() => setTab("in")}>
+          <button
+            type="button"
+            className={tab === "in" ? "on" : ""}
+            onClick={() => switchTab("in")}
+          >
             INICIAR SESIÓN
           </button>
-          <button type="button" className={tab === "up" ? "on" : ""} onClick={() => setTab("up")}>
+          <button
+            type="button"
+            className={tab === "up" ? "on" : ""}
+            onClick={() => switchTab("up")}
+          >
             CREAR CUENTA
           </button>
         </div>
 
         <form onSubmit={submit}>
-          <div className="field">
-            <label htmlFor="av-user">Usuario</label>
-            <input id="av-user" value={user} onChange={(e) => setUser(e.target.value)} placeholder="px_kai" />
-          </div>
           {tab === "up" && (
             <div className="field slide-in">
-              <label htmlFor="av-email">Correo electrónico</label>
+              <label htmlFor="av-user">Usuario</label>
               <input
-                id="av-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="jugador@vault.gg"
+                id="av-user"
+                value={user}
+                onChange={(e) => setUser(e.target.value)}
+                placeholder="px_kai"
+                maxLength={NAME_MAX}
+                required
               />
             </div>
           )}
+          <div className="field">
+            <label htmlFor="av-email">Correo electrónico</label>
+            <input
+              id="av-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="jugador@vault.gg"
+              autoComplete="email"
+              required
+            />
+          </div>
           <div className="field">
             <label htmlFor="av-pass">Contraseña</label>
             <input
@@ -67,25 +148,58 @@ export function AuthForm() {
               value={pass}
               onChange={(e) => setPass(e.target.value)}
               placeholder="••••••••"
+              autoComplete={tab === "in" ? "current-password" : "new-password"}
+              required
             />
           </div>
 
-          <button className="btn lg" type="submit" style={{ width: "100%", marginTop: 8 }}>
-            {tab === "in" ? "ENTRAR AL VAULT" : "CREAR Y JUGAR"}
+          {error && (
+            <div
+              role="alert"
+              className="mono"
+              style={{
+                fontSize: 11,
+                color: "var(--magenta)",
+                letterSpacing: "0.08em",
+                marginTop: 4,
+              }}
+            >
+              {error}
+            </div>
+          )}
+
+          <button
+            className="btn lg"
+            type="submit"
+            disabled={busy}
+            style={{ width: "100%", marginTop: 8 }}
+          >
+            {busy
+              ? "CONECTANDO…"
+              : tab === "in"
+                ? "ENTRAR AL VAULT"
+                : "CREAR Y JUGAR"}
           </button>
         </form>
 
-        <button type="button" className="btn ghost" style={{ width: "100%", marginTop: 10 }} onClick={guest}>
+        <button
+          type="button"
+          className="btn ghost"
+          style={{ width: "100%", marginTop: 10 }}
+          onClick={guest}
+        >
           JUGAR COMO INVITADO
         </button>
 
-        <div className="auth-divider">O CONTINÚA CON</div>
-        <div className="social">
-          <button className="btn ghost" type="button">◆  GOOGLE</button>
-          <button className="btn ghost" type="button">▣  GITHUB</button>
-        </div>
-
-        <div style={{ marginTop: 18, textAlign: "center", fontSize: 11, color: "var(--ink-faint)", letterSpacing: "0.1em" }}>
+        <div
+          style={{
+            marginTop: 18,
+            textAlign: "center",
+            fontSize: 11,
+            color: "var(--ink-faint)",
+            letterSpacing: "0.1em",
+          }}
+        >
           AL ENTRAR ACEPTAS LOS TÉRMINOS DEL SALÓN ARCADE
         </div>
       </div>

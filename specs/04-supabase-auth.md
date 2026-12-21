@@ -1,6 +1,6 @@
 # SPEC 04 — Integración de Supabase y acceso con correo y contraseña
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-21
 > **Objective:** Integrar Supabase en la aplicación de Next.js (clientes de navegador y servidor, proxy de sesión y variables de entorno) y reemplazar el acceso simulado de `/auth` por Supabase Auth con correo y contraseña, sin crear ninguna tabla.
