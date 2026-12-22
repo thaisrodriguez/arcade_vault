@@ -1302,3 +1302,11 @@ a { color: inherit; text-decoration: none; }
 
 /* Estado de error de la terminal de contacto (no está en la referencia; SPEC 03). */
 .term-body .error { margin-top: 12px; color: var(--magenta); text-shadow: 0 0 6px rgba(255,0,110,0.45); font-weight: 700; white-space: pre-wrap; }
+
+/* Canvas de los juegos reales (SPEC 05): resolución interna fija, escalado por CSS dentro de .crt-screen (4:3). */
+.game-canvas {
+  position: absolute; inset: 0;
+  display: block;
+  width: 100%; height: 100%;
+  background: #000;
+}
