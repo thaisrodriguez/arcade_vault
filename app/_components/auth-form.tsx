@@ -5,6 +5,8 @@ import { useState } from "react";
 import { createClient } from "../_lib/supabase/client";
 
 const NAME_MAX = 10;
+const NAME_TAKEN = "ESE NOMBRE DE USUARIO YA ESTÁ EN USO.";
+const NAME_EMPTY = "ESCRIBE UN NOMBRE DE USUARIO.";
 
 function errorMessage(message: string, tab: "in" | "up"): string {
   const m = message.toLowerCase();
@@ -21,6 +23,14 @@ function errorMessage(message: string, tab: "in" | "up"): string {
     return "ESCRIBE UN CORREO VÁLIDO.";
   if (m.includes("rate limit") || m.includes("too many"))
     return "DEMASIADOS INTENTOS. ESPERA UN MOMENTO.";
+  // El trigger que crea el perfil falla si dos registros simultáneos eligen el mismo nombre.
+  if (
+    tab === "up" &&
+    (m.includes("duplicate key") ||
+      m.includes("profiles_username") ||
+      m.includes("database error"))
+  )
+    return NAME_TAKEN;
   return tab === "in"
     ? "NO SE PUDO INICIAR SESIÓN. INTÉNTALO DE NUEVO."
     : "NO SE PUDO CREAR LA CUENTA. INTÉNTALO DE NUEVO.";
@@ -33,11 +43,22 @@ export function AuthForm() {
   const [pass, setPass] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const switchTab = (next: "in" | "up") => {
     setTab(next);
     setError(null);
+    setNameError(null);
+  };
+
+  /** Mensaje de error del usuario, o null si está libre. Si la consulta falla, no bloquea: el trigger es la última barrera. */
+  const checkName = async (): Promise<string | null> => {
+    const name = user.trim().toUpperCase().slice(0, NAME_MAX);
+    if (!name) return NAME_EMPTY;
+    const { data, error } = await createClient().rpc("username_available", { name });
+    if (error) return null;
+    return data ? null : NAME_TAKEN;
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -53,6 +74,8 @@ export function AuthForm() {
         });
         if (error) return setError(errorMessage(error.message, tab));
       } else {
+        const taken = await checkName();
+        if (taken) return setNameError(taken);
         const name = user.trim().toUpperCase().slice(0, NAME_MAX);
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -121,11 +144,34 @@ export function AuthForm() {
               <input
                 id="av-user"
                 value={user}
-                onChange={(e) => setUser(e.target.value)}
+                onChange={(e) => {
+                  setUser(e.target.value);
+                  setNameError(null);
+                }}
+                onBlur={async () => {
+                  if (user.trim()) setNameError(await checkName());
+                }}
                 placeholder="px_kai"
                 maxLength={NAME_MAX}
+                aria-invalid={nameError ? true : undefined}
+                aria-describedby={nameError ? "av-user-error" : undefined}
                 required
               />
+              {nameError && (
+                <div
+                  id="av-user-error"
+                  role="alert"
+                  className="mono"
+                  style={{
+                    fontSize: 11,
+                    color: "var(--magenta)",
+                    letterSpacing: "0.08em",
+                    marginTop: 6,
+                  }}
+                >
+                  {nameError}
+                </div>
+              )}
             </div>
           )}
           <div className="field">
