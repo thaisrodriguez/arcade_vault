@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { GAMES, fmt, type AccentColor, type Game } from "../_lib/data";
+import type { ReactNode } from "react";
+import type { AccentColor, Game } from "../_lib/data";
 import { useReveal } from "../_lib/use-reveal";
 
 type Feature = {
@@ -40,33 +41,13 @@ const FEATURES: Feature[] = [
 ];
 
 type Stat = { n: string; unit: string; sub: string };
-type ActivityRow = { player: string; game: string; score: number; when: string; color: AccentColor };
-type TopRow = { rank: number; player: string; score: number };
 type Faq = { q: string; a: string };
 
-// Maqueta: cifras y actividad inventadas, tomadas de la referencia. Se reemplazan cuando haya backend.
+// Maqueta: cifras tomadas de la referencia. La actividad y el TOP ya son reales (SPEC 06).
 const STATS: Stat[] = [
   { n: "12+", unit: "JUEGOS", sub: "Y CONTANDO" },
   { n: "MILES", unit: "DE PARTIDAS", sub: "JUGADAS CADA DÍA" },
   { n: "GLOBAL", unit: "RANKING", sub: "COMPITE CON EL MUNDO" },
-];
-
-const ACTIVITY: ActivityRow[] = [
-  { player: "NEONFOX", game: "Caída", score: 184220, when: "hace 2 min", color: "magenta" },
-  { player: "PX_KAI", game: "Glotón", score: 96400, when: "hace 5 min", color: "yellow" },
-  { player: "Z3R0COOL", game: "Invasores", score: 54190, when: "hace 8 min", color: "green" },
-  { player: "VAULT_07", game: "Rocas", score: 41200, when: "hace 12 min", color: "cyan" },
-  { player: "GLITCHA", game: "Bloque Buster", score: 28450, when: "hace 18 min", color: "cyan" },
-  { player: "ARKADYA", game: "Serpentina", score: 7820, when: "hace 24 min", color: "green" },
-  { player: "CYBER_LU", game: "Ranaria", score: 18900, when: "hace 31 min", color: "yellow" },
-];
-
-const TOP_TODAY: TopRow[] = [
-  { rank: 1, player: "NEONFOX", score: 312840 },
-  { rank: 2, player: "PX_KAI", score: 248110 },
-  { rank: 3, player: "M00NRYU", score: 196720 },
-  { rank: 4, player: "VAULT_07", score: 154300 },
-  { rank: 5, player: "GLITCHA", score: 138900 },
 ];
 
 // Maqueta: el plan, sus ventajas y las respuestas son texto de la referencia, no promesas reales.
@@ -274,7 +255,7 @@ function MiniCard({ game }: { game: Game }) {
   );
 }
 
-export function Home() {
+export function Home({ games, activity }: { games: Game[]; activity: ReactNode }) {
   useReveal();
 
   return (
@@ -337,7 +318,7 @@ export function Home() {
           <div className="section-rule"></div>
         </div>
         <div className="mini-rail">
-          {GAMES.slice(0, 6).map((g) => (
+          {games.map((g) => (
             <MiniCard key={g.id} game={g} />
           ))}
         </div>
@@ -359,52 +340,14 @@ export function Home() {
         </div>
       </section>
 
-      {/* ACTIVITY */}
+      {/* ACTIVIDAD */}
       <section className="home-section reveal">
         <div className="section-head">
           <div className="kicker pixel neon-yellow">{"// 03"}</div>
           <h2 className="section-title">ACTIVIDAD EN VIVO</h2>
           <div className="section-rule"></div>
         </div>
-        <div className="activity-grid">
-          <div className="activity-card">
-            <div className="ac-head">
-              <div className="ac-title pixel">▸ ÚLTIMAS PUNTUACIONES</div>
-            </div>
-            <div className="ticker">
-              {ACTIVITY.map((r, i) => (
-                <div key={r.player} className="tick-row" style={{ animationDelay: i * 60 + "ms" }}>
-                  <span className={"tk-p neon-" + r.color}>{r.player}</span>
-                  <span className="tk-mid">▸ {r.game}</span>
-                  <span className="tk-s">+{fmt(r.score)}</span>
-                  <span className="tk-t">{r.when}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="activity-card">
-            <div className="ac-head">
-              <div className="ac-title pixel neon-magenta">▸ TOP JUGADORES · HOY</div>
-              <Link href="/salon" className="lb-link">VER SALÓN →</Link>
-            </div>
-            <div className="top-list">
-              {TOP_TODAY.map((r, i) => (
-                <div
-                  key={r.player}
-                  className={"top-row" + (i === 0 ? " top1" : i === 1 ? " top2" : i === 2 ? " top3" : "")}
-                >
-                  <span className="tp-rk">#{String(r.rank).padStart(2, "0")}</span>
-                  <span className="tp-bar">
-                    <span className="tp-fill" style={{ width: 100 - i * 16 + "%" }}></span>
-                  </span>
-                  <span className="tp-p">{r.player}</span>
-                  <span className="tp-s">{fmt(r.score)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        {activity}
       </section>
 
       {/* PRICING */}

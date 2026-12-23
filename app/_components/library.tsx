@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { CATS, GAMES, fmt, type CategoryFilter, type Game } from "../_lib/data";
+import { CATS, fmt, type CategoryFilter, type GameWithStats } from "../_lib/data";
 
-function GameCard({ game }: { game: Game }) {
+function GameCard({ game }: { game: GameWithStats }) {
   const tiltRef = useRef<HTMLAnchorElement>(null);
 
   const onMove = (e: React.MouseEvent) => {
@@ -39,7 +39,7 @@ function GameCard({ game }: { game: Game }) {
         <div className="row">
           <div className="score-badge">
             <span>MEJOR PUNTUACIÓN</span>
-            <b>{fmt(game.best)}</b>
+            <b>{game.best > 0 ? fmt(game.best) : "—"}</b>
           </div>
           <span className={"btn " + btnColor}>JUGAR</span>
         </div>
@@ -48,28 +48,56 @@ function GameCard({ game }: { game: Game }) {
   );
 }
 
-export function Library() {
+function LibraryHero() {
+  return (
+    <section className="av-hero">
+      <h1 className="flicker">ARCADE VAULT</h1>
+      <div className="sub">
+        INSERTA UNA MONEDA PARA JUGAR <span className="blink">_</span>
+      </div>
+    </section>
+  );
+}
+
+/** Estado de carga de `/games`: el hero real y una tarjeta fantasma con las medidas de `.card`. */
+export function LibraryFallback() {
+  return (
+    <div className="fade-in">
+      <LibraryHero />
+      <div className="av-grid" role="status" aria-live="polite">
+        <div className="card card-ghost" aria-busy="true">
+          <div className="cover ghost-cover">
+            <span className="pixel">
+              CARGANDO JUEGOS<span className="blink">_</span>
+            </span>
+          </div>
+          <div className="meta">
+            <div className="ghost-line" style={{ width: "52%" }}></div>
+            <div className="ghost-line" style={{ width: "86%" }}></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Library({ games }: { games: GameWithStats[] }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<CategoryFilter>("TODOS");
 
   const filtered = useMemo(
     () =>
-      GAMES.filter(
+      games.filter(
         (g) =>
           (cat === "TODOS" || g.cat === cat) &&
           g.title.toLowerCase().includes(q.toLowerCase()),
       ),
-    [q, cat],
+    [games, q, cat],
   );
 
   return (
     <div className="fade-in">
-      <section className="av-hero">
-        <h1 className="flicker">ARCADE VAULT</h1>
-        <div className="sub">
-          INSERTA UNA MONEDA PARA JUGAR <span className="blink">_</span>
-        </div>
-      </section>
+      <LibraryHero />
 
       <div className="av-filters">
         <div className="av-search">

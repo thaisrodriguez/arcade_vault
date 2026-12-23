@@ -1,24 +1,27 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GamePlayer } from "../../../_components/game-player";
-import { GAMES, getGame } from "../../../_lib/data";
+import { PLAYABLE_GAMES } from "../../../_games/registry";
+import { getGame, getGames } from "../../../_lib/queries";
 
 // Un id desconocido debe responder 404 real, no un 200 con la UI de "no encontrado".
 export const ensureStatic = "navigation";
 
-export function generateStaticParams() {
-  return GAMES.map((g) => ({ id: g.id }));
+export async function generateStaticParams() {
+  const games = await getGames();
+  return games.map((g) => ({ id: g.id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/games/[id]/jugar">): Promise<Metadata> {
   const { id } = await params;
-  const game = getGame(id);
+  const game = await getGame(id);
   return { title: game ? `Jugando ${game.title} · Arcade Vault` : "Juego no encontrado" };
 }
 
 export default async function PlayPage({ params }: PageProps<"/games/[id]/jugar">) {
   const { id } = await params;
-  const game = getGame(id);
-  if (!game) notFound();
+  const game = await getGame(id);
+  // Un juego sembrado en `games` sin motor registrado no se puede jugar: 404 en vez de una arena vacía.
+  if (!game || !Object.hasOwn(PLAYABLE_GAMES, id)) notFound();
   return <GamePlayer game={game} />;
 }

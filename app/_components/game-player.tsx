@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { PLAYABLE_GAMES } from "../_games/registry";
 import type { GameControls, GameStats } from "../_games/types";
 import { fmt, type Game } from "../_lib/data";
-import { saveScore, useUser } from "../_lib/session";
+import { readGuestName, saveScore, useUser, type SaveResult } from "../_lib/session";
 
 const LIVES = 3;
 const INITIAL_STATS: GameStats = { score: 0, lives: LIVES, level: 1 };
 
 /**
- * Reproductor. Si el juego tiene motor real (`PLAYABLE_GAMES`), el HUD sale de él;
- * si no, la arena es una maqueta y el puntaje sube solo.
+ * Reproductor. Todo juego del catálogo tiene motor en `PLAYABLE_GAMES` (la página
+ * responde 404 si no) y el HUD sale de él.
  */
 export function GamePlayer({ game }: { game: Game }) {
   const user = useUser();
@@ -24,18 +24,27 @@ export function GamePlayer({ game }: { game: Game }) {
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
   const [typedName, setTypedName] = useState<string | null>(null);
+  const [guestName, setGuestName] = useState("");
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const name = typedName ?? user?.name ?? "INVITADO";
-  const hudScore = GameView ? stats.score : score;
-  const hudLives = GameView ? stats.lives : LIVES;
-  const level = GameView ? stats.level : 1 + Math.floor(score / 2500);
+  // Con cuenta, el nombre es el usuario y no se edita. El invitado escribe el suyo.
+  const name = user ? user.name : (typedName ?? guestName);
 
-  useEffect(() => {
-    if (GameView || over || paused) return;
-    const t = setInterval(() => setScore((s) => s + Math.floor(10 + Math.random() * 90)), 220);
-    return () => clearInterval(t);
-  }, [GameView, over, paused]);
+  const save = async () => {
+    setSaving(true);
+    setSaveError(null);
+    const result: SaveResult = await saveScore({ game: game.id, score, name });
+    setSaving(false);
+    if (result.ok) setSaved(true);
+    else
+      setSaveError(
+        result.reason === "name-taken"
+          ? "ESE NOMBRE PERTENECE A UN JUGADOR REGISTRADO. ESCRIBE OTRO."
+          : "NO SE PUDO GUARDAR TU PUNTUACIÓN. INTÉNTALO DE NUEVO.",
+      );
+  };
 
   const restart = () => {
     setStats(INITIAL_STATS);
@@ -44,6 +53,8 @@ export function GamePlayer({ game }: { game: Game }) {
     setPaused(false);
     setOver(false);
     setSaved(false);
+    setSaving(false);
+    setSaveError(null);
   };
 
   return (
@@ -52,26 +63,26 @@ export function GamePlayer({ game }: { game: Game }) {
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
             <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>{name}</div>
+            <div className="v" style={{ color: "var(--ink)" }}>{user?.name ?? "INVITADO"}</div>
           </div>
           <div className="hud-stat">
             <div className="l">Puntuación</div>
-            <div className="v">{fmt(hudScore)}</div>
+            <div className="v">{fmt(stats.score)}</div>
           </div>
           <div className="hud-stat lives">
             <div className="l">Vidas</div>
-            <div className="v">{"♥ ".repeat(Math.max(hudLives, 0)).trim() || "—"}</div>
+            <div className="v">{"♥ ".repeat(Math.max(stats.lives, 0)).trim() || "—"}</div>
           </div>
           <div className="hud-stat level">
             <div className="l">Nivel</div>
-            <div className="v">{String(level).padStart(2, "0")}</div>
+            <div className="v">{String(stats.level).padStart(2, "0")}</div>
           </div>
         </div>
         <div className="hud-actions">
           <button className="btn yellow" onClick={() => setPaused((p) => !p)}>
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
-          <button className="btn magenta" onClick={() => (GameView ? controlsRef.current?.end() : setOver(true))}
+          <button className="btn magenta" onClick={() => controlsRef.current?.end()}
           >
             FIN
           </button>
@@ -81,26 +92,17 @@ export function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          {GameView ? (
-            <GameView
-              key={runKey}
-              paused={paused}
-              controlsRef={controlsRef}
-              onStats={setStats}
-              onGameOver={(finalScore) => {
-                setScore(finalScore);
-                setOver(true);
-              }}
-            />
-          ) : (
-            <div className="game-arena">
-              <div className="grid-floor"></div>
-              <div className="enemy e1"></div>
-              <div className="enemy e2"></div>
-              <div className="enemy e3"></div>
-              <div className="player-ship"></div>
-            </div>
-          )}
+          <GameView
+            key={runKey}
+            paused={paused}
+            controlsRef={controlsRef}
+            onStats={setStats}
+            onGameOver={(finalScore) => {
+              setScore(finalScore);
+              setGuestName(readGuestName());
+              setOver(true);
+            }}
+          />
           {paused && (
             <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
               <div>
@@ -119,7 +121,7 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
-      {GameView && game.id === "rocas" && (
+      {game.id === "rocas" && (
         <p
           className="mono"
           style={{ fontSize: 11, color: "var(--ink-dim)", letterSpacing: "0.16em", textAlign: "center", marginTop: 16 }}
@@ -134,26 +136,44 @@ export function GamePlayer({ game }: { game: Game }) {
             <h2>FIN DEL JUEGO</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{fmt(score)}</div>
-            {!saved ? (
-              <div className="input-row">
-                <input
-                  value={name}
-                  onChange={(e) => setTypedName(e.target.value.toUpperCase().slice(0, 10))}
-                  placeholder="TUS INICIALES"
-                  aria-label="Tus iniciales"
-                />
-                <button
-                  className="btn yellow"
-                  onClick={() => {
-                    saveScore({ game: game.id, score, name });
-                    setSaved(true);
-                  }}
-                >
-                  GUARDAR PUNTUACIÓN
-                </button>
-              </div>
-            ) : (
+            {saved ? (
               <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
+            ) : (
+              <>
+                {user && (
+                  <>
+                    <div className="final-label">GUARDAR COMO</div>
+                    <div className="final-name">{user.name}</div>
+                  </>
+                )}
+                <div className="input-row">
+                  {!user && (
+                    <input
+                      value={name}
+                      onChange={(e) => {
+                        setTypedName(e.target.value.toUpperCase().slice(0, 10));
+                        setSaveError(null);
+                      }}
+                      placeholder="TU NOMBRE"
+                      aria-label="Tu nombre"
+                      aria-invalid={saveError ? true : undefined}
+                      disabled={saving}
+                    />
+                  )}
+                  <button
+                    className="btn yellow"
+                    onClick={save}
+                    disabled={saving || !name.trim()}
+                  >
+                    {saving ? "GUARDANDO…" : "GUARDAR PUNTUACIÓN"}
+                  </button>
+                </div>
+                {saveError && (
+                  <div role="alert" className="save-error">
+                    {saveError}
+                  </div>
+                )}
+              </>
             )}
             <div className="actions">
               <button className="btn" onClick={restart}>JUGAR DE NUEVO</button>
