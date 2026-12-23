@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { PLAYABLE_GAMES } from "../_games/registry";
+import { GAME_META, PLAYABLE_GAMES } from "../_games/registry";
 import type { GameControls, GameStats } from "../_games/types";
 import { fmt, type Game } from "../_lib/data";
-import { readGuestName, saveScore, useUser, type SaveResult } from "../_lib/session";
+import {
+  readGuestName,
+  saveScore,
+  useUser,
+  type SaveResult,
+} from "../_lib/session";
 
-const LIVES = 3;
-const INITIAL_STATS: GameStats = { score: 0, lives: LIVES, level: 1 };
+const initialStats = (lives: number): GameStats => ({
+  score: 0,
+  lives,
+  level: 1,
+});
 
 /**
  * Reproductor. Todo juego del catálogo tiene motor en `PLAYABLE_GAMES` (la página
@@ -17,8 +25,9 @@ const INITIAL_STATS: GameStats = { score: 0, lives: LIVES, level: 1 };
 export function GamePlayer({ game }: { game: Game }) {
   const user = useUser();
   const GameView = PLAYABLE_GAMES[game.id];
+  const meta = GAME_META[game.id];
   const controlsRef = useRef<GameControls | null>(null);
-  const [stats, setStats] = useState<GameStats>(INITIAL_STATS);
+  const [stats, setStats] = useState<GameStats>(() => initialStats(meta.lives));
   const [runKey, setRunKey] = useState(0);
   const [score, setScore] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -47,7 +56,7 @@ export function GamePlayer({ game }: { game: Game }) {
   };
 
   const restart = () => {
-    setStats(INITIAL_STATS);
+    setStats(initialStats(meta.lives));
     setRunKey((k) => k + 1);
     setScore(0);
     setPaused(false);
@@ -63,7 +72,9 @@ export function GamePlayer({ game }: { game: Game }) {
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
             <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>{user?.name ?? "INVITADO"}</div>
+            <div className="v" style={{ color: "var(--ink)" }}>
+              {user?.name ?? "INVITADO"}
+            </div>
           </div>
           <div className="hud-stat">
             <div className="l">Puntuación</div>
@@ -71,7 +82,9 @@ export function GamePlayer({ game }: { game: Game }) {
           </div>
           <div className="hud-stat lives">
             <div className="l">Vidas</div>
-            <div className="v">{"♥ ".repeat(Math.max(stats.lives, 0)).trim() || "—"}</div>
+            <div className="v">
+              {"♥ ".repeat(Math.max(stats.lives, 0)).trim() || "—"}
+            </div>
           </div>
           <div className="hud-stat level">
             <div className="l">Nivel</div>
@@ -82,11 +95,15 @@ export function GamePlayer({ game }: { game: Game }) {
           <button className="btn yellow" onClick={() => setPaused((p) => !p)}>
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
-          <button className="btn magenta" onClick={() => controlsRef.current?.end()}
+          <button
+            className="btn magenta"
+            onClick={() => controlsRef.current?.end()}
           >
             FIN
           </button>
-          <Link href={`/games/${game.id}`} className="btn ghost">SALIR</Link>
+          <Link href={`/games/${game.id}`} className="btn ghost">
+            SALIR
+          </Link>
         </div>
       </div>
 
@@ -104,10 +121,23 @@ export function GamePlayer({ game }: { game: Game }) {
             }}
           />
           {paused && (
-            <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
+            <div
+              className="crt-content"
+              style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}
+            >
               <div>
-                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
-                <div className="mono" style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}>
+                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>
+                  EN PAUSA
+                </div>
+                <div
+                  className="mono"
+                  style={{
+                    fontSize: 11,
+                    color: "var(--ink-dim)",
+                    marginTop: 10,
+                    letterSpacing: "0.16em",
+                  }}
+                >
                   PULSA REANUDAR PARA CONTINUAR
                 </div>
               </div>
@@ -121,17 +151,26 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
-      {game.id === "rocas" && (
-        <p
-          className="mono"
-          style={{ fontSize: 11, color: "var(--ink-dim)", letterSpacing: "0.16em", textAlign: "center", marginTop: 16 }}
-        >
-          ← → ROTAR · ↑ PROPULSAR · ESPACIO DISPARAR
-        </p>
-      )}
+      <p
+        className="mono"
+        style={{
+          fontSize: 11,
+          color: "var(--ink-dim)",
+          letterSpacing: "0.16em",
+          textAlign: "center",
+          marginTop: 16,
+        }}
+      >
+        {meta.controls}
+      </p>
 
       {over && (
-        <div className="modal-bd" role="dialog" aria-modal="true" aria-label="Fin del juego">
+        <div
+          className="modal-bd"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Fin del juego"
+        >
           <div className="modal">
             <h2>FIN DEL JUEGO</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
@@ -176,8 +215,12 @@ export function GamePlayer({ game }: { game: Game }) {
               </>
             )}
             <div className="actions">
-              <button className="btn" onClick={restart}>JUGAR DE NUEVO</button>
-              <Link href="/games" className="btn magenta">VOLVER AL VAULT</Link>
+              <button className="btn" onClick={restart}>
+                JUGAR DE NUEVO
+              </button>
+              <Link href="/games" className="btn magenta">
+                VOLVER AL VAULT
+              </Link>
             </div>
           </div>
         </div>

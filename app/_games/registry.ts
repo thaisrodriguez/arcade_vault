@@ -1,8 +1,29 @@
 import type { ComponentType } from "react";
 import { AsteroidsView } from "./asteroids/view";
+import { TetrisView } from "./tetris/view";
 import type { GameViewProps } from "./types";
 
 /** Juegos con motor real, por `id` del catálogo. Un juego sin motor aquí responde 404 en `/jugar`. */
 export const PLAYABLE_GAMES: Record<string, ComponentType<GameViewProps>> = {
   rocas: AsteroidsView,
+  tetris: TetrisView,
+};
+
+/** Lo que el reproductor necesita saber de cada juego y no sale del catálogo. */
+export type GameMeta = {
+  /** Línea de controles bajo el marco. */
+  controls: string;
+  /** Vidas iniciales del HUD, antes del primer `onStats`. */
+  lives: number;
+};
+
+export const GAME_META: Record<string, GameMeta> = {
+  rocas: {
+    controls: "← → ROTAR · ↑ PROPULSAR · ESPACIO DISPARAR",
+    lives: 3,
+  },
+  tetris: {
+    controls: "← → MOVER · ↑ ROTAR · ↓ BAJAR · ESPACIO CAÍDA",
+    lives: 1,
+  },
 };
