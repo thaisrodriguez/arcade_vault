@@ -1357,3 +1357,32 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   .lb-empty .blink { animation: none; }
 }
+
+/* Tetris (SPEC 07): tablero 1:2 a toda la altura del .crt-screen (4:3) y centrado;
+   la siguiente pieza va a la derecha, más arriba, sin alinear con el tablero. */
+.tetris-board {
+  position: absolute; top: 0; bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  display: block;
+  height: 100%; width: auto;
+  aspect-ratio: 1 / 2;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.tetris-next {
+  position: absolute; left: 68%; top: 14%;
+  width: 16%;
+  display: flex; flex-direction: column; gap: 6%;
+}
+.tetris-next canvas {
+  display: block;
+  width: 100%; aspect-ratio: 1 / 1;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.tetris-next-label {
+  font-family: var(--pixel);
+  font-size: clamp(5px, 1.1vw, 9px);
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+}
