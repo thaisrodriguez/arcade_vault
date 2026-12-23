@@ -1,6 +1,6 @@
 # SPEC 06 — Leaderboard real, tabla de juegos y nombres de usuario únicos en Supabase
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01, SPEC 04, SPEC 05
 > **Date:** 2026-12-22
 > **Objective:** Crear las tablas `games`, `scores` y `profiles` en Supabase y reemplazar el catálogo y los rankings simulados por datos reales en Home, Biblioteca, ficha, Salón y reproductor, guardando el puntaje con el nombre de usuario único de cada cuenta o con el nombre libre del invitado.
