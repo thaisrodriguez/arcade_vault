@@ -48,7 +48,7 @@ export function AsteroidsView({
       className="game-canvas"
       width={800}
       height={600}
-      aria-label="Juego ROCAS: pulveriza asteroides con la nave"
+      aria-label="Juego ASTEROIDES: pulveriza las rocas con la nave"
       role="img"
     />
   );
