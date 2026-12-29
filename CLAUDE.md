@@ -12,6 +12,10 @@ Always use /frontend-design to design the user interfaces.
 
 - `/add-game` writes the spec for a new game (spec only, no code).
 
+## Agents
+
+- `game-planner` (`.claude/agents/game-planner.md`) decides which game to add next, before `/add-game`. It keeps the suggestions and their status in `referencias/to-do.md`, and its history in `.claude/agent-memory/game-planner/`.
+
 ## Next.js version warning
 
 `AGENTS.md` states this Next.js (16.4.6, React 19.3) has breaking changes versus common training data. Before writing Next.js code, read the relevant guide in `node_modules/next/dist/docs/` (`01-app`, `02-pages`, `03-architecture`, `04-community`) and heed deprecation notices. `next dev` regenerates the `AGENTS.md` block, so don't bother removing it.
@@ -60,7 +64,7 @@ A `PostToolUse` hook (`.claude/hooks/format-and-lint.sh`) runs Prettier and `esl
 
 `specs/` holds the spec-driven design history (01 → 09): MVP screens, home, about + contact, Supabase auth, the games, and the shared games-table/leaderboard schema.
 
-`referencias/` holds source material (design templates, original games, assets). Don't modify it, except `implemented-games.md`.
+`referencias/` holds source material (design templates, original games, assets). Don't modify it, except `implemented-games.md` and `to-do.md` (maintained by `game-planner`).
 
 ## Conventions
 
