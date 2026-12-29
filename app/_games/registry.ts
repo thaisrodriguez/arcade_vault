@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { AsteroidsView } from "./asteroids/view";
 import { ArkanoidView } from "./arkanoid/view";
+import { SnakeView } from "./snake/view";
 import { TetrisView } from "./tetris/view";
 import type { GameViewProps } from "./types";
 
@@ -9,6 +10,7 @@ export const PLAYABLE_GAMES: Record<string, ComponentType<GameViewProps>> = {
   rocas: AsteroidsView,
   tetris: TetrisView,
   arkanoid: ArkanoidView,
+  snake: SnakeView,
 };
 
 /** Lo que el reproductor necesita saber de cada juego y no sale del catálogo. */
@@ -31,5 +33,9 @@ export const GAME_META: Record<string, GameMeta> = {
   arkanoid: {
     controls: "MOUSE O ← → MOVER LA PALETA",
     lives: 3,
+  },
+  snake: {
+    controls: "FLECHAS O WASD · PULSA UNA DIRECCIÓN PARA EMPEZAR",
+    lives: 1,
   },
 };
