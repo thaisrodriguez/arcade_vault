@@ -17,6 +17,7 @@ Always use /frontend-design to design the user interfaces.
 
 - `game-planner` (`.claude/agents/game-planner.md`) decides which game to add next, before `/add-game`. It keeps the suggestions and their status in `referencias/to-do.md`, and its history in `.claude/agent-memory/game-planner/`.
 - `game-jam` (`.claude/agents/game-jam.md`) writes one draft spec for a given game, theme and approach. Launch it through `/game-jam`, not on its own.
+- `skin-designer` (`.claude/agents/skin-designer.md`) implements the `neon`, `retro` and `classic` skins, readable in dark mode, for the one game Thais names. Always pass it a single game, never all of them, and run one agent at a time. `referencias/game-skins.md` tracks which games already have skins.
 
 ## Next.js version warning
 
@@ -66,7 +67,7 @@ A `PostToolUse` hook (`.claude/hooks/format-and-lint.sh`) runs Prettier and `esl
 
 `specs/` holds the spec-driven design history (01 → 09): MVP screens, home, about + contact, Supabase auth, the games, and the shared games-table/leaderboard schema. `specs/game-jam/<game-id>/` holds competing game jam drafts; only numbered specs get implemented.
 
-`referencias/` holds source material (design templates, original games, assets). Don't modify it, except `implemented-games.md` and `to-do.md` (maintained by `game-planner`).
+`referencias/` holds source material (design templates, original games, assets). Don't modify it, except `implemented-games.md` and `to-do.md` (maintained by `game-planner`) and `game-skins.md` (maintained by `skin-designer`).
 
 ## Conventions
 
