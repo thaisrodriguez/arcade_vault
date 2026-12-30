@@ -51,6 +51,26 @@ Todo juego nuevo nace con las tres skins: `neon`, `retro` y `classic`.
 
 `PLAYABLE_GAMES: Record<string, ComponentType<GameViewProps>>`. Agregar un juego es **una línea**: `<id>: <Juego>View`. Esta tabla (no la base de datos) es la fuente de qué juegos tienen motor.
 
+`GAME_META: Record<string, GameMeta>` lleva `controls`, `lives`, `skins` y `touch` (obligatorio).
+
+## Gamepad táctil — campo `touch` de `GAME_META` (SPEC 10)
+
+En móviles y tablets el reproductor muestra un gamepad común: movimiento a la izquierda y acción a la derecha, con flechas o joystick a elección del jugador. Envía `keydown` y `keyup` a `window`, así que **el motor no cambia**: solo hay que declarar las teclas.
+
+```ts
+TouchControls = {
+  directions: Partial<Record<"up" | "down" | "left" | "right", string>>; // `event.code`; la que falta se ve atenuada
+  action?: { code: string; label: string }; // sin ella el botón no aparece
+  repeat?: TouchDirection[]; // repiten `keydown` al mantenerlas (170 ms y luego cada 50 ms)
+  diagonals?: true; // dos direcciones a la vez, como girar y propulsar
+}
+```
+
+- El motor debe leer `event.code`: los eventos del gamepad no llevan `key`.
+- `repeat` hace falta si el juego avanza un paso por `keydown` (Tetris), y no si guarda qué teclas están pulsadas (ASTEROIDES, ARKANOID).
+- Hay un solo botón de acción. En móvil el canvas no recibe toques ni mouse, así que todo debe poder jugarse con esas teclas.
+- El juego se ve a unos 312 px de ancho en el móvil más pequeño y a 240 px en horizontal: los textos y las piezas deben leerse a ese tamaño.
+
 ## Reproductor — `app/_components/game-player.tsx`
 
 Ya resuelve para cualquier juego registrado: HUD (`Puntuación`, `Vidas`, `Nivel` desde `onStats`), `PAUSA/REANUDAR`, `FIN`, `SALIR`, modal `FIN DEL JUEGO`, guardado con `saveScore`, `JUGAR DE NUEVO` (nuevo `runKey` → motor nuevo).

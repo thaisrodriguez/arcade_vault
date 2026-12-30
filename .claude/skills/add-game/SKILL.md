@@ -54,11 +54,11 @@ Haz preguntas en bloques de 3 a 5 con `AskUserQuestion`, con tu recomendación p
 1. **Catálogo:** `id` (slug en minúscula; se vuelve ruta `/games/<id>` y clave foránea de `scores`), `title`, `short`, `long`, categoría (`ARCADE`, `PUZZLE`, `SHOOTER`, `VERSUS`), color de acento, `sort_order` (es único) y cómo se ve el cover `.cover-<id>`.
 2. **HUD:** qué se muestra de `Puntuación`, `Vidas` y `Nivel`. Si el juego no tiene vidas o tiene otra métrica (líneas, combo), decidir si se amplía `GameStats` (con campos opcionales) o el juego se mapea a lo existente. Es el hueco principal del contrato actual.
 3. **Reglas:** portar sin cambios de balance (por defecto, como en la SPEC 05) o qué cambia y por qué.
-4. **Controles** y la línea de ayuda bajo el marco. Hoy está fija para `rocas` en `game-player.tsx`: decidir si se mueve a datos del registro.
+4. **Controles** y la línea de ayuda bajo el marco. Hoy está fija para `rocas` en `game-player.tsx`: decidir si se mueve a datos del registro. Pregunta también por los **controles táctiles** (campo `touch` de `GAME_META`, SPEC 10): qué tecla envía cada dirección, qué hace el botón de acción y con qué texto (7 letras como máximo), qué direcciones repiten al mantenerlas y si hay diagonales. El gamepad tiene 4 direcciones y **un solo botón**: si el juego necesita más acciones, decide cómo se juega en móvil antes de escribir la spec.
 5. **Assets y audio:** dentro o fuera de alcance (la SPEC 05 dejó el sonido fuera). Si entran, van a `public/`.
 6. **Canvas:** resolución interna, y cómo cabe en el marco CRT 4:3 y a 375 px de ancho. Si el juego necesita paneles extra (por ejemplo «siguiente pieza»), decidir dónde viven.
 7. **Riesgos propios del juego:** Strict Mode, `preventDefault` de teclas, foco en botones, tope de `dt`, física dependiente de la tasa de frames.
-8. **Fuera de alcance:** controles táctiles, tests, cambios de balance, otros juegos.
+8. **Fuera de alcance:** gestos sobre el canvas o controles táctiles propios del juego (usa el gamepad común), tests, cambios de balance, otros juegos.
 
 Si una respuesta abre otra caja (por ejemplo «y también multijugador»), señálalo y propón su propia spec.
 
@@ -92,6 +92,7 @@ Redacta con `references/spec-skeleton.md` como apoyo y las SPEC 05 y 06 como mod
 - Nunca proponer implementar la spec después de guardarla.
 - Un juego por spec.
 - No reabrir decisiones cerradas de las SPEC 05 y 06: sin cambios de balance por defecto, motor con `create/destroy`, HUD de la plataforma como única fuente de puntaje, guardado vía `saveScore`, `PLAYABLE_GAMES` como fuente de qué juego tiene motor.
+- Toda spec define el campo `touch` del juego: es obligatorio en `GameMeta` y sin él no compila (SPEC 10).
 - No modificar ni mover nada dentro de `referencias/`.
 - Nunca asumir decisiones que el usuario no confirmó.
 - Si el usuario quiere saltarse la Fase 2, recuérdale que las preguntas ahorran horas después; si insiste, respétalo y deja constancia en Decisiones («Definición rápida sin aclaración detallada»).

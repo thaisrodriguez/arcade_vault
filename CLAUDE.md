@@ -57,7 +57,7 @@ A `PostToolUse` hook (`.claude/hooks/format-and-lint.sh`) runs Prettier and `esl
 ### Shared code
 
 - `app/_components/` — UI components (`nav.tsx`, `game-player.tsx`, `library.tsx`, `hall-of-fame.tsx`, etc.)
-- `app/_games/` — one folder per game (`engine.ts`, `entities.ts`, `view.tsx`), plus `registry.ts` (`PLAYABLE_GAMES`, `GAME_META`) and `types.ts` (the `GameInstance` contract)
+- `app/_games/` — one folder per game (`engine.ts`, `entities.ts`, `view.tsx`), plus `registry.ts` (`PLAYABLE_GAMES`, `GAME_META`) and `types.ts` (the `GameInstance` contract and `TouchControls`)
 - `app/_lib/` — `queries.ts` (server reads), `session.ts` (client user and `saveScore`), `data.ts` (types and formatters), `contact.ts`, `use-reveal.ts` (scroll-reveal animations)
 - `app/_lib/supabase/` — `client.ts` (browser), `server.ts` (session-aware server code), `public.ts` (public reads without cookies), `proxy.ts`, `database.types.ts`
 - `supabase/migrations/` — database schema and game catalog rows
@@ -76,4 +76,5 @@ A `PostToolUse` hook (`.claude/hooks/format-and-lint.sh`) runs Prettier and `esl
 - Shared UI goes in `app/_components/`; game logic stays in `app/_games/<name>/`.
 - Supabase: use `public.ts` inside `"use cache"` functions and `generateStaticParams`, `server.ts` for session-dependent reads, `client.ts` in client components.
 - Uncached reads (scores, stats, session) must be rendered inside `<Suspense>`.
-- New games follow the existing pattern: spec in `specs/` (via `/add-game`), engine and view in `app/_games/<name>/`, entry in `registry.ts`, catalog row through a migration in `supabase/migrations/`, and an update to `referencias/implemented-games.md`. There is no new route, and scores are saved by the shared player through `saveScore`.
+- Touch controls (SPEC 10): one shared gamepad (`touch-gamepad.tsx`) serves every game on touch devices by sending keyboard events to `window`, so engines only handle the keyboard. Each game declares its keys in the required `touch` field of `GAME_META`. Never build per-game touch UI.
+- New games follow the existing pattern: spec in `specs/` (via `/add-game`), engine and view in `app/_games/<name>/`, entry in `registry.ts` (including `touch`), catalog row through a migration in `supabase/migrations/`, and an update to `referencias/implemented-games.md`. There is no new route, and scores are saved by the shared player through `saveScore`.
