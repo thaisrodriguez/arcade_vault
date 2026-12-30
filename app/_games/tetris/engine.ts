@@ -1,7 +1,7 @@
+import type { SkinId } from "../skins";
 import type { GameCallbacks, GameInstance } from "../types";
+import { drawBoard, drawNextPiece } from "./draw";
 import {
-  BLOCK,
-  COLORS,
   COLS,
   LINE_SCORES,
   ROWS,
@@ -12,6 +12,7 @@ import {
   type Piece,
   type Shape,
 } from "./entities";
+import { TETRIS_SKINS } from "./skins";
 
 // Teclas del juego: se les cancela la acción por defecto (scroll, clic en botón).
 const GAME_KEYS = new Set([
@@ -22,31 +23,12 @@ const GAME_KEYS = new Set([
   "Space",
 ]);
 
-const GRID_COLOR = "#22222e"; // el original lo leía de una variable CSS del tema
-const NEXT_BLOCK = 30;
 const MAX_DT_MS = 50;
 
 function isTextTarget(target: EventTarget | null) {
   return (
     target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
   );
-}
-
-function drawBlock(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  colorIndex: number,
-  size: number,
-  alpha = 1,
-) {
-  if (!colorIndex) return;
-  context.globalAlpha = alpha;
-  context.fillStyle = COLORS[colorIndex] ?? "#fff";
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  context.fillStyle = "rgba(255,255,255,0.12)";
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
 }
 
 /**
@@ -58,11 +40,12 @@ export function createTetris(
   canvas: HTMLCanvasElement,
   nextCanvas: HTMLCanvasElement,
   callbacks: GameCallbacks,
+  skin: SkinId,
 ): GameInstance {
   const ctx = canvas.getContext("2d");
   const nextCtx = nextCanvas.getContext("2d");
   if (!ctx || !nextCtx) {
-    return { pause() {}, resume() {}, end() {}, destroy() {} };
+    return { pause() {}, resume() {}, end() {}, setSkin() {}, destroy() {} };
   }
 
   // ── Estado ──────────────────────────────────────────────────────────────────
@@ -82,6 +65,7 @@ export function createTetris(
   let raf = 0;
   let lastTime: number | null = null;
   let lastStats = "";
+  let palette = TETRIS_SKINS[skin];
 
   function emitStats() {
     const key = `${score}|${lives}|${level}`;
@@ -216,64 +200,14 @@ export function createTetris(
   }
 
   // ── Dibujo ──────────────────────────────────────────────────────────────────
-  function drawGrid() {
-    ctx!.strokeStyle = GRID_COLOR;
-    ctx!.lineWidth = 0.5;
-    for (let c = 1; c < COLS; c++) {
-      ctx!.beginPath();
-      ctx!.moveTo(c * BLOCK, 0);
-      ctx!.lineTo(c * BLOCK, ROWS * BLOCK);
-      ctx!.stroke();
-    }
-    for (let r = 1; r < ROWS; r++) {
-      ctx!.beginPath();
-      ctx!.moveTo(0, r * BLOCK);
-      ctx!.lineTo(COLS * BLOCK, r * BLOCK);
-      ctx!.stroke();
-    }
-  }
-
   function draw() {
     if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawGrid();
-
-    for (let r = 0; r < ROWS; r++)
-      for (let c = 0; c < COLS; c++) drawBlock(ctx, c, r, board[r][c], BLOCK);
-
-    const gy = ghostY();
-    for (let r = 0; r < current.shape.length; r++)
-      for (let c = 0; c < current.shape[r].length; c++)
-        if (current.shape[r][c])
-          drawBlock(
-            ctx,
-            current.x + c,
-            gy + r,
-            current.shape[r][c],
-            BLOCK,
-            0.2,
-          );
-
-    for (let r = 0; r < current.shape.length; r++)
-      for (let c = 0; c < current.shape[r].length; c++)
-        drawBlock(
-          ctx,
-          current.x + c,
-          current.y + r,
-          current.shape[r][c],
-          BLOCK,
-        );
+    drawBoard(ctx, { board, current, ghostY: ghostY() }, palette);
   }
 
   function drawNext() {
     if (!nextCtx) return;
-    nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-    const shape = next.shape;
-    const offX = Math.floor((4 - shape[0].length) / 2);
-    const offY = Math.floor((4 - shape.length) / 2);
-    for (let r = 0; r < shape.length; r++)
-      for (let c = 0; c < shape[r].length; c++)
-        drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NEXT_BLOCK);
+    drawNextPiece(nextCtx, next, palette);
   }
 
   // ── Bucle principal ─────────────────────────────────────────────────────────
@@ -315,6 +249,12 @@ export function createTetris(
     end() {
       if (destroyed) return;
       finish();
+    },
+    setSkin(nextSkin) {
+      if (destroyed) return;
+      palette = TETRIS_SKINS[nextSkin];
+      draw(); // el bucle no pinta en pausa
+      drawNext();
     },
     destroy() {
       if (destroyed) return;

@@ -1,16 +1,12 @@
+import type { SkinId } from "../skins";
 import type { GameCallbacks, GameInstance } from "../types";
+import { drawScene, prepareFood, type FoodArt } from "./draw";
 import {
   BASE_SPEED,
-  CANVAS_H,
-  CANVAS_W,
-  CELL,
   COLS,
   FRUITS,
   FRUITS_PER_LEVEL,
   FRUITS_URL,
-  FRUIT_BOX,
-  FRUIT_SH,
-  FRUIT_SY,
   INITIAL_DIRECTION,
   INITIAL_LIVES,
   INITIAL_SNAKE,
@@ -18,10 +14,12 @@ import {
   MAX_SPEED,
   POINTS_PER_FRUIT,
   ROWS,
+  VECTORS,
   type Cell,
   type Direction,
-  type FruitSprite,
+  type Food,
 } from "./entities";
+import { SNAKE_SKINS } from "./skins";
 
 const KEY_DIRECTIONS: Record<string, Direction> = {
   ArrowUp: "up",
@@ -34,13 +32,6 @@ const KEY_DIRECTIONS: Record<string, Direction> = {
   KeyD: "right",
 };
 
-const VECTORS: Record<Direction, Cell> = {
-  up: { x: 0, y: -1 },
-  down: { x: 0, y: 1 },
-  left: { x: -1, y: 0 },
-  right: { x: 1, y: 0 },
-};
-
 const OPPOSITE: Record<Direction, Direction> = {
   up: "down",
   down: "up",
@@ -50,18 +41,6 @@ const OPPOSITE: Record<Direction, Direction> = {
 
 const MAX_DT_MS = 50;
 
-// Paleta del tablero: fósforo verde sobre casi negro.
-const FIELD = "#03100b";
-const DOT = "rgba(0, 255, 136, 0.16)";
-const WALL = "rgba(0, 255, 136, 0.45)";
-const HEAD_RGB = [150, 255, 196];
-const TAIL_RGB = [0, 122, 72];
-const GLOW = "#00ff88";
-const CRASH = "#ff006e";
-const BODY_WIDTH = 19;
-
-type Food = { cell: Cell; sprite: FruitSprite };
-
 function isTextTarget(target: EventTarget | null) {
   return (
     target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
@@ -69,7 +48,6 @@ function isTextTarget(target: EventTarget | null) {
 }
 
 const sameCell = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
-const center = (i: number) => i * CELL + CELL / 2;
 
 /**
  * Crea una partida de Snake sobre `canvas` (800×600). Todo el estado vive en este
@@ -79,10 +57,11 @@ const center = (i: number) => i * CELL + CELL / 2;
 export function createSnake(
   canvas: HTMLCanvasElement,
   callbacks: GameCallbacks,
+  skin: SkinId,
 ): GameInstance {
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    return { pause() {}, resume() {}, end() {}, destroy() {} };
+    return { pause() {}, resume() {}, end() {}, setSkin() {}, destroy() {} };
   }
 
   // ── Estado ──────────────────────────────────────────────────────────────────
@@ -105,6 +84,8 @@ export function createSnake(
   let lastTime: number | null = null;
   let elapsed = 0; // ms acumulados hacia el próximo paso
   let lastStats = "";
+  let palette = SNAKE_SKINS[skin];
+  let foodArt: FoodArt | null = null;
 
   const sheet = new Image();
 
@@ -207,93 +188,9 @@ export function createSnake(
   }
 
   // ── Dibujo ──────────────────────────────────────────────────────────────────
-  function drawField() {
-    ctx!.fillStyle = FIELD;
-    ctx!.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    ctx!.fillStyle = DOT;
-    for (let x = 0; x < COLS; x++)
-      for (let y = 0; y < ROWS; y++)
-        ctx!.fillRect(center(x) - 1, center(y) - 1, 2, 2);
-    ctx!.strokeStyle = WALL;
-    ctx!.lineWidth = 2;
-    ctx!.strokeRect(1, 1, CANVAS_W - 2, CANVAS_H - 2);
-  }
-
-  /** Tubo continuo que se apaga hacia la cola. */
-  function drawSnake() {
-    ctx!.lineCap = "round";
-    ctx!.lineJoin = "round";
-
-    // Halo: un solo trazo de todo el cuerpo.
-    ctx!.save();
-    ctx!.shadowColor = GLOW;
-    ctx!.shadowBlur = 14;
-    ctx!.strokeStyle = `rgb(${TAIL_RGB.join(",")})`;
-    ctx!.lineWidth = BODY_WIDTH - 4;
-    ctx!.beginPath();
-    snake.forEach((c, i) => {
-      if (i === 0) ctx!.moveTo(center(c.x), center(c.y));
-      else ctx!.lineTo(center(c.x), center(c.y));
-    });
-    ctx!.stroke();
-    ctx!.restore();
-
-    // De la cola a la cabeza, para que la cabeza quede encima.
-    ctx!.lineWidth = BODY_WIDTH;
-    for (let i = snake.length - 1; i > 0; i--) {
-      const t = i / (snake.length - 1);
-      const rgb = HEAD_RGB.map((v, k) => Math.round(v + (TAIL_RGB[k] - v) * t));
-      ctx!.strokeStyle = `rgb(${rgb.join(",")})`;
-      ctx!.beginPath();
-      ctx!.moveTo(center(snake[i].x), center(snake[i].y));
-      ctx!.lineTo(center(snake[i - 1].x), center(snake[i - 1].y));
-      ctx!.stroke();
-    }
-
-    drawHead();
-  }
-
-  function drawHead() {
-    const x = center(snake[0].x);
-    const y = center(snake[0].y);
-    ctx!.fillStyle = crashed ? CRASH : `rgb(${HEAD_RGB.join(",")})`;
-    ctx!.beginPath();
-    ctx!.arc(x, y, CELL / 2 - 1, 0, Math.PI * 2);
-    ctx!.fill();
-
-    // Ojos: adelantados en la dirección de avance y separados a los lados.
-    const d = VECTORS[direction];
-    ctx!.fillStyle = FIELD;
-    for (const side of [-1, 1]) {
-      ctx!.beginPath();
-      ctx!.arc(
-        x + d.x * 4 - d.y * 5 * side,
-        y + d.y * 4 + d.x * 5 * side,
-        2.5,
-        0,
-        Math.PI * 2,
-      );
-      ctx!.fill();
-    }
-  }
-
-  function drawFood() {
-    if (!ready || !food) return;
-    const { sprite, cell } = food;
-    const scale = FRUIT_BOX / Math.max(sprite.w, FRUIT_SH);
-    const w = sprite.w * scale;
-    const h = FRUIT_SH * scale;
-    // En el borde, la caja (mayor que la celda) se desplaza hacia dentro para no recortarse.
-    const x = Math.max(0, Math.min(CANVAS_W - w, center(cell.x) - w / 2));
-    const y = Math.max(0, Math.min(CANVAS_H - h, center(cell.y) - h / 2));
-    ctx!.imageSmoothingEnabled = false;
-    ctx!.drawImage(sheet, sprite.x, FRUIT_SY, sprite.w, FRUIT_SH, x, y, w, h);
-  }
-
   function draw() {
-    drawField();
-    drawSnake();
-    drawFood();
+    const scene = { snake, direction, crashed, food };
+    drawScene(ctx!, scene, palette, ready ? sheet : null, foodArt);
   }
 
   // ── Bucle principal ─────────────────────────────────────────────────────────
@@ -317,6 +214,7 @@ export function createSnake(
   sheet.onload = () => {
     if (destroyed) return; // Strict Mode o salida antes de cargar: no arrancar nada
     ready = true;
+    foodArt = prepareFood(palette, sheet);
     draw();
     raf = requestAnimationFrame(loop);
   };
@@ -338,6 +236,12 @@ export function createSnake(
     end() {
       if (destroyed) return;
       finish();
+    },
+    setSkin(next) {
+      if (destroyed) return;
+      palette = SNAKE_SKINS[next];
+      if (ready) foodArt = prepareFood(palette, sheet);
+      draw(); // el bucle no pinta en pausa
     },
     destroy() {
       if (destroyed) return;

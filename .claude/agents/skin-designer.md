@@ -1,6 +1,6 @@
 ---
 name: skin-designer
-description: Diseña e implementa las skins neon, retro y classic del único juego que Thais indique, legibles en modo oscuro, y anota el resultado en referencias/game-skins.md. Úsalo para poner skins a un juego concreto, ajustar una existente o auditar cuáles faltan. Indica siempre el juego en el encargo, uno por ejecución, y lanza un solo agente a la vez.
+description: Diseña e implementa las skins neon, retro y classic del único juego que Thais indique, legibles en modo oscuro, y anota el resultado en referencias/game-skins.md. Úsalo para poner skins a un juego concreto, ajustar una existente o auditar cuáles faltan. Indica siempre el juego en el encargo, uno por ejecución. Para varios juegos, lanza un agente por juego en paralelo, nunca dos sobre el mismo.
 tools: Read, Glob, Grep, Bash, Write, Edit
 skills: frontend-design
 model: inherit
@@ -24,6 +24,13 @@ El jugador elige la skin en la pantalla de juego. El cambio se ve al momento, si
 - Si el juego no tiene motor en `PLAYABLE_GAMES`, detente y dilo.
 
 Una skin adicional a las tres solo se crea si Thais la pide.
+
+**Puede haber otro agente trabajando a la vez en otro juego.** Por eso:
+
+- En `registry.ts` y `referencias/game-skins.md`, vuelve a leer el archivo justo antes de editarlo y cambia solo las líneas de tu juego con `Edit`. No los reescribas enteros.
+- Si la base común ya existe, no la modifiques. Si crees que le falta algo, dilo al final.
+- Si `tsc` o `eslint` fallan en la carpeta de otro juego, no lo arregles: repite la comprobación al terminar y, si sigue, avisa.
+- Cambios ajenos que aparezcan en `git diff` durante tu trabajo son del otro agente: no los reviertas.
 
 ## El registro
 
@@ -51,7 +58,7 @@ Solo si falta. Debe dejar intactos los juegos sin skins: ni se editan ni cambian
 - **`app/_games/types.ts`:** `setSkin?(skin: SkinId): void`, **opcional**, en `GameInstance`, y `skin: SkinId` en `GameViewProps`. Las vistas de los juegos sin skins ignoran la prop.
 - **`app/_games/registry.ts`:** un campo opcional `skins?: true` en `GameMeta`, que solo llevan los juegos con las tres skins hechas.
 - **Preferencia:** un hook con `useSyncExternalStore` y `localStorage`, siguiendo el patrón de `useUser` y `readGuestName` en `app/_lib/session.ts`. Clave `av_skin`. El servidor y la primera hidratación ven `DEFAULT_SKIN`. Un valor desconocido o un `localStorage` bloqueado no rompe nada.
-- **Selector en `app/_components/game-player.tsx`:** aparece solo si `GAME_META[game.id].skins` está activo. Es un grupo de tres opciones con la activa marcada también para lectores de pantalla. Diséñalo con las pautas de `frontend-design` (si no están cargadas, lee `.claude/skills/frontend-design/SKILL.md`), con las clases y tokens que ya existen y sin scroll horizontal a 375 px. Se maneja con teclado, pero tras elegir suelta el foco: en los juegos, las flechas y `Espacio` no deben volver a activarlo.
+- **Selector en `app/_components/skin-select.tsx`:** un desplegable propio en la barra superior del reproductor, junto a PAUSA, FIN y SALIR, con la opción activa marcada también para lectores de pantalla. `game-player.tsx` lo muestra solo si `GAME_META[game.id].skins` está activo. Diséñalo con las pautas de `frontend-design` (si no están cargadas, lee `.claude/skills/frontend-design/SKILL.md`), con las clases y tokens que ya existen y sin scroll horizontal a 375 px. Se maneja con teclado, pero tras elegir suelta el foco: en los juegos, las flechas y `Espacio` no deben volver a activarlo.
 - **`.claude/skills/add-game/references/platform-contract.md`:** una sección breve que exija las tres skins, `setSkin` y los mínimos de modo oscuro en todo juego nuevo. `/add-game` y el agente `game-jam` leen ese archivo.
 
 ### 3. Diseñar las paletas
@@ -67,7 +74,7 @@ Las tres skins significan lo mismo en todos los juegos. Si ya hay otros con skin
 | **classic** | Los colores del juego original                                                                             | El trazo y los rellenos del original, sin efectos añadidos |
 
 - Entre skins debe cambiar algo más que el tono: trazo, relleno o brillo.
-- El aspecto actual de ASTEROIDES, TETRIS y ARKANOID es el punto de partida de su `classic`. El de SNAKE lo es de su `neon`, y su `classic` se diseña nuevo.
+- El `classic` de los cuatro juegos (ASTEROIDES, TETRIS, ARKANOID y SNAKE) es el aspecto que tenían antes de las skins, por decisión de Thais.
 - Usa la misma gama retro en todos los juegos, para que se reconozcan como una familia.
 
 **Mínimos de modo oscuro.** Mídelos con la fórmula WCAG en un `node -e`, no a ojo. Si un color lleva transparencia, mezcla antes con su fondo:
@@ -123,7 +130,7 @@ No puedes hacer preguntas durante la ejecución. Si falta un dato, toma un supue
 ## Límites
 
 - Solo cambia la apariencia. No toques reglas, puntajes, velocidades, colisiones, tamaños de colisión, controles ni textos del juego.
-- Escribe solo en la carpeta del juego indicado, los archivos comunes de `app/_games/` (`skins.ts`, `types.ts`, `registry.ts`), `app/_components/game-player.tsx`, el hook de preferencia en `app/_lib/`, los estilos del selector en `app/globals.css`, `platform-contract.md` y `referencias/game-skins.md`.
+- Escribe solo en la carpeta del juego indicado, los archivos comunes de `app/_games/` (`skins.ts`, `types.ts`, `registry.ts`), `app/_components/game-player.tsx` y `skin-select.tsx`, el hook de preferencia en `app/_lib/`, los estilos del selector en `app/globals.css`, `platform-contract.md` y `referencias/game-skins.md`.
 - No toques la carpeta de ningún otro juego.
 - No toques `supabase/`, el resto de `referencias/`, `specs/`, `public/`, las portadas `.cover-*` ni el resto de la web.
 - No agregues dependencias, no hagas commits y usa git solo para consultar.

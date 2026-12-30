@@ -8,7 +8,7 @@ Resumen técnico de cómo se integra un juego en Arcade Vault. **Verifícalo con
 - `entities.ts` (o archivos equivalentes) para clases y constantes tipadas. Las clases reciben contexto y teclas como argumento (`draw(ctx)`, `update(dt, keys)`); no leen globales.
 - Todo el estado vive dentro del cierre de `create<Juego>`. Sin variables de módulo mutables.
 - El módulo no toca `window` ni `document` al importarse, solo dentro de `create<Juego>` (el render en servidor no debe fallar).
-- Listeners de teclado en `window` al crear el motor, y se quitan en `destroy()`. `preventDefault()` en `keydown` y `keyup` de las teclas del juego, salvo si el foco está en un `input` o `textarea`.
+- Listeners de teclado en `window` al crear el motor, y se quitan en `destroy()`. `preventDefault()` en `keydown` y `keyup` de las teclas del juego, salvo si el foco está en un `input`, `textarea` o `select`: ahí el juego ignora el `keydown`, pero el `keyup` sí libera la tecla.
 - Bucle con `requestAnimationFrame`; `destroy()` lo cancela. `dt` con tope de 50 ms (evita saltos al volver de otra pestaña).
 - `onStats` solo cuando cambia score, vidas o nivel, y al iniciar (no cada frame). `onGameOver` una sola vez por partida. `destroy()` no dispara callbacks.
 - Tras `end()` o el fin por derrota, el motor ignora el teclado y no registra más puntos.
@@ -20,9 +20,9 @@ Resumen técnico de cómo se integra un juego en Arcade Vault. **Verifícalo con
 ```ts
 GameStats      = { score: number; lives: number; level: number }
 GameCallbacks  = { onStats(stats); onGameOver(finalScore) }
-GameInstance   = { pause(); resume(); end(); destroy() }
+GameInstance   = { pause(); resume(); end(); setSkin?(skin); destroy() }
 GameControls   = { end(): void }
-GameViewProps  = GameCallbacks & { paused: boolean; controlsRef: RefObject<GameControls | null> }
+GameViewProps  = GameCallbacks & { paused: boolean; skin: SkinId; controlsRef: RefObject<GameControls | null> }
 ```
 
 `GameStats` asume vidas. Un juego sin vidas obliga a decidir en la spec cómo se muestra el HUD.
@@ -35,6 +35,17 @@ Componente cliente (`"use client"`) con el patrón de `app/_games/asteroids/view
 - Un efecto crea el motor y lo destruye en su limpieza (así Strict Mode deja un solo juego corriendo). Registra `controlsRef.current = { end }`.
 - Otro efecto llama a `pause()` o `resume()` según `paused`.
 - Renderiza `<canvas className="game-canvas" width={W} height={H} role="img" aria-label="…">`.
+
+## Skins — `app/_games/skins.ts`
+
+Todo juego nuevo nace con las tres skins: `neon`, `retro` y `classic`.
+
+- `app/_games/<carpeta>/skins.ts` guarda las paletas en un `Record<SkinId, …>`, con los valores nombrados por función. Es el único archivo del juego con colores. Modelo: `app/_games/asteroids/skins.ts`.
+- El motor recibe la skin inicial como tercer argumento e implementa `setSkin(skin)` (opcional en el tipo, obligatorio en juegos nuevos): redibuja al momento, también en pausa y tras el fin, sin tocar la partida, sin callbacks y sin efecto después de `destroy()`.
+- La vista llama a `setSkin` en un efecto aparte. La skin no es dependencia del efecto que crea el motor, porque reiniciaría la partida.
+- `skins: true` en `GAME_META` muestra el desplegable de skins en la barra superior del reproductor, junto a PAUSA, FIN y SALIR. La preferencia la guarda `app/_lib/use-skin.ts` (`av_skin`).
+- Entre skins cambia también el trazo, el relleno o el brillo, no solo el tono.
+- Modo oscuro (contraste WCAG medido): fondo con luminancia de 0,03 o menos; elementos de juego a 4,5:1 o más; límites necesarios para jugar y pieza fantasma a 3:1 o más; nada que haya que distinguir depende solo del color.
 
 ## Registro — `app/_games/registry.ts`
 

@@ -17,7 +17,7 @@ Always use /frontend-design to design the user interfaces.
 
 - `game-planner` (`.claude/agents/game-planner.md`) decides which game to add next, before `/add-game`. It keeps the suggestions and their status in `referencias/to-do.md`, and its history in `.claude/agent-memory/game-planner/`.
 - `game-jam` (`.claude/agents/game-jam.md`) writes one draft spec for a given game, theme and approach. Launch it through `/game-jam`, not on its own.
-- `skin-designer` (`.claude/agents/skin-designer.md`) implements the `neon`, `retro` and `classic` skins, readable in dark mode, for the one game Thais names. Always pass it a single game, never all of them, and run one agent at a time. `referencias/game-skins.md` tracks which games already have skins.
+- `skin-designer` (`.claude/agents/skin-designer.md`) implements the `neon`, `retro` and `classic` skins, readable in dark mode, for the one game Thais names. Always pass each agent a single game, never all of them. For several games, launch one agent per game in parallel, never two on the same game. If the shared base (`app/_games/skins.ts`) does not exist yet, finish one game first. `referencias/game-skins.md` tracks which games already have skins.
 
 ## Next.js version warning
 

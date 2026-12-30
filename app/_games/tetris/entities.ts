@@ -6,24 +6,12 @@ export const COLS = 10;
 export const ROWS = 20;
 export const BLOCK = 30;
 
-/** Matriz de una pieza: 0 = vacío, 1–8 = índice de color. */
+/** Matriz de una pieza: 0 = vacío, 1–8 = índice de la pieza. */
 export type Shape = number[][];
-/** Matriz ROWS × COLS: 0 = vacía, 1–8 = índice de color de la pieza fijada. */
+/** Matriz ROWS × COLS: 0 = vacía, 1–8 = índice de la pieza fijada. */
 export type Board = number[][];
 
 export type Piece = { type: number; shape: Shape; x: number; y: number };
-
-export const COLORS: (string | null)[] = [
-  null,
-  "#4dd0e1", // I - cyan
-  "#ffd54f", // O - yellow
-  "#ba68c8", // T - purple
-  "#81c784", // S - green
-  "#e57373", // Z - red
-  "#90caf9", // J - pale blue
-  "#ffb74d", // L - orange
-  "#9e9e9e", // N - tuerca (gris metálico)
-];
 
 const PIECES: (Shape | null)[] = [
   null,

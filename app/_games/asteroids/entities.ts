@@ -2,6 +2,8 @@
 // referencias/started-games/02-asteroids/game.js sin variables globales:
 // el contexto y las teclas llegan como argumento.
 
+import type { AsteroidsPalette, ShapeStyle } from "./skins";
+
 export const W = 800;
 export const H = 600;
 
@@ -17,6 +19,23 @@ export const rand = (min: number, max: number) =>
   min + Math.random() * (max - min);
 export const randInt = (min: number, max: number) =>
   Math.floor(rand(min, max + 1));
+
+/** Pinta el trazado actual: relleno, halo y contorno, según la skin. */
+function paint(ctx: CanvasRenderingContext2D, style: ShapeStyle) {
+  if (style.fill) {
+    ctx.fillStyle = style.fill;
+    ctx.fill();
+  }
+  ctx.strokeStyle = style.stroke;
+  for (const { width, alpha } of style.halo) {
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = style.width;
+  ctx.stroke();
+}
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 export const POWERUP_DROP_CHANCE = 0.15;
@@ -53,10 +72,23 @@ export class Bullet {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
-    ctx.fillStyle = "#fff";
+  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette) {
+    const { color, shape, halo } = palette.bullet;
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    if (shape === "square") {
+      const side = this.radius * 2;
+      ctx.rect(this.x - this.radius, this.y - this.radius, side, side);
+    } else {
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    }
+    ctx.strokeStyle = color;
+    for (const { width, alpha } of halo) {
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = color;
     ctx.fill();
   }
 }
@@ -110,19 +142,17 @@ export class Asteroid {
     ];
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette) {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
+    ctx.lineJoin = palette.join;
     ctx.beginPath();
     ctx.moveTo(this.verts[0][0], this.verts[0][1]);
     for (let i = 1; i < this.verts.length; i++)
       ctx.lineTo(this.verts[i][0], this.verts[i][1]);
     ctx.closePath();
-    ctx.stroke();
+    paint(ctx, palette.asteroid);
     ctx.restore();
   }
 }
@@ -153,18 +183,18 @@ export class PowerUp {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette) {
     if (this.ttl < 2 && Math.floor(this.ttl * 8) % 2 === 0) return;
     const pulse = 0.85 + Math.sin(performance.now() / 150) * 0.15;
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.PI / 4);
-    ctx.strokeStyle = "#0ff";
-    ctx.lineWidth = 2;
     const r = this.radius * pulse;
-    ctx.strokeRect(-r, -r, r * 2, r * 2);
+    ctx.beginPath();
+    ctx.rect(-r, -r, r * 2, r * 2);
+    paint(ctx, palette.powerUp);
     ctx.restore();
-    ctx.fillStyle = "#0ff";
+    ctx.fillStyle = palette.powerUp.label;
     ctx.font = "bold 12px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -241,7 +271,7 @@ export class Ship {
     return [new Bullet(ox, oy, this.angle)];
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette) {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
@@ -250,9 +280,7 @@ export class Ship {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
+    ctx.lineJoin = palette.join;
 
     // Silueta clásica: triángulo con muesca trasera
     ctx.beginPath();
@@ -261,7 +289,7 @@ export class Ship {
     ctx.lineTo(-7, 0); // muesca trasera
     ctx.lineTo(-12, 9); // ala derecha
     ctx.closePath();
-    ctx.stroke();
+    paint(ctx, palette.ship);
 
     // Llama del propulsor
     if (this.thrusting && Math.random() > 0.35) {
@@ -269,8 +297,7 @@ export class Ship {
       ctx.moveTo(-8, -4);
       ctx.lineTo(-8 - rand(6, 14), 0);
       ctx.lineTo(-8, 4);
-      ctx.strokeStyle = "rgba(255, 130, 0, 0.85)";
-      ctx.stroke();
+      paint(ctx, palette.flame);
     }
 
     ctx.restore();
@@ -305,13 +332,14 @@ export class Particle {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
-    const alpha = this.ttl / this.life;
-    ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
-    ctx.lineWidth = 1;
+  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette) {
+    ctx.globalAlpha = Math.max(this.ttl / this.life, 0);
+    ctx.strokeStyle = palette.particle.color;
+    ctx.lineWidth = palette.particle.width;
     ctx.beginPath();
     ctx.moveTo(this.x, this.y);
     ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
     ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }
