@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GAME_META, PLAYABLE_GAMES } from "../_games/registry";
 import type { GameControls, GameStats } from "../_games/types";
 import { fmt, type Game } from "../_lib/data";
@@ -13,6 +13,8 @@ import {
 } from "../_lib/session";
 import { useSkin } from "../_lib/use-skin";
 import { SkinSelect } from "./skin-select";
+import { TouchGamepad } from "./touch-gamepad";
+import { TouchPausePanel } from "./touch-pause-panel";
 
 const initialStats = (lives: number): GameStats => ({
   score: 0,
@@ -40,6 +42,16 @@ export function GamePlayer({ game }: { game: Game }) {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Oculta el nav y el footer en modo táctil. Va en un efecto porque Next conserva
+  // montadas las rutas anteriores: al ocultarlas, solo corre esta limpieza.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.playing = "";
+    return () => {
+      delete root.dataset.playing;
+    };
+  }, []);
 
   // Con cuenta, el nombre es el usuario y no se edita. El invitado escribe el suyo.
   const name = user ? user.name : (typedName ?? guestName);
@@ -111,6 +123,32 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
+      <div className="touch-bar">
+        <div className="hud-stat">
+          <div className="l">Puntos</div>
+          <div className="v">{fmt(stats.score)}</div>
+        </div>
+        <div className="hud-stat lives">
+          <div className="l">Vidas</div>
+          <div className="v">
+            {stats.lives > 3
+              ? `♥×${stats.lives}`
+              : "♥".repeat(Math.max(stats.lives, 0)) || "—"}
+          </div>
+        </div>
+        <div className="hud-stat level">
+          <div className="l">Nivel</div>
+          <div className="v">{String(stats.level).padStart(2, "0")}</div>
+        </div>
+        <button
+          type="button"
+          className="touch-pause"
+          aria-label={paused ? "Reanudar" : "Pausar"}
+          data-paused={paused || undefined}
+          onClick={() => setPaused((p) => !p)}
+        />
+      </div>
+
       <div className="crt">
         <div className="crt-screen">
           <GameView
@@ -156,8 +194,19 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
+      <TouchGamepad touch={meta.touch} enabled={!paused && !over} />
+
+      {paused && !over && (
+        <TouchPausePanel
+          exitHref={`/games/${game.id}`}
+          hasSkins={!!meta.skins}
+          onResume={() => setPaused(false)}
+          onEnd={() => controlsRef.current?.end()}
+        />
+      )}
+
       <p
-        className="mono"
+        className="mono player-controls"
         style={{
           fontSize: 11,
           color: "var(--ink-dim)",

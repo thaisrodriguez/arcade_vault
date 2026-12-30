@@ -21,13 +21,13 @@ Si es un juego nuevo sin referencia, el objetivo dice «Implementar <juego> …�
 
 1. **Por qué existe** — qué patrón sigue (SPEC 05/06) y qué tiene de distinto este juego (sin vidas, assets, otro tamaño de canvas…).
 2. **Alcance**
-   - _Dentro:_ motor en `app/_games/<carpeta>/`, API `create<Juego>(canvas, callbacks)`, vista, línea en `PLAYABLE_GAMES`, HUD alimentado por el juego, controles, cover `.cover-<id>`, migración con el `insert` en `games`, textos del catálogo.
-   - _Fuera:_ los demás juegos, táctil, sonido (salvo decisión), cambios de balance, tests, cambios en `referencias/`, Supabase fuera del `insert` en `games`.
-3. **Modelo de datos** — firma del motor, qué reportan `onStats` y `onGameOver`, fila exacta de `games`, convenciones (estado en el cierre, listeners, `preventDefault`, resolución interna). Si se amplía `GameStats`, mostrar el tipo nuevo.
+   - _Dentro:_ motor en `app/_games/<carpeta>/`, API `create<Juego>(canvas, callbacks)`, vista, línea en `PLAYABLE_GAMES`, entrada en `GAME_META` con `touch`, HUD alimentado por el juego, controles, cover `.cover-<id>`, migración con el `insert` en `games`, textos del catálogo.
+   - _Fuera:_ los demás juegos, gestos o controles táctiles propios, sonido (salvo decisión), cambios de balance, tests, cambios en `referencias/`, Supabase fuera del `insert` en `games`.
+3. **Modelo de datos** — firma del motor, qué reportan `onStats` y `onGameOver`, fila exacta de `games`, convenciones (estado en el cierre, listeners, `preventDefault`, resolución interna) y el valor de `touch`: tecla de cada dirección, acción con su texto, `repeat` y `diagonals`. Si se amplía `GameStats`, mostrar el tipo nuevo.
 4. **Plan de implementación** — pasos numerados, cada uno con «Prueba»:
    1. Tipos y entidades portadas (`tsc` y `eslint` limpios). Si se amplía `GameStats`, va aquí.
    2. `engine.ts`: estado, reglas, teclado, bucle, `pause/resume/end/destroy`, callbacks.
-   3. `view.tsx` + línea en `registry.ts` + reglas CSS del canvas.
+   3. `view.tsx` + línea en `registry.ts` y entrada en `GAME_META` (con `touch`) + reglas CSS del canvas.
    4. Integración en `game-player.tsx`: HUD del juego, línea de controles (sin fijarla a un `id`), sin cambiar el comportamiento de los otros juegos.
    5. Migración `…_add_<id>_game.sql` aplicada con el MCP, cover `.cover-<id>`, `get_advisors`.
    6. Verificación en el navegador de los criterios, incluido 375 px, y limpieza.
@@ -56,6 +56,8 @@ Si es un juego nuevo sin referencia, el objetivo dice «Implementar <juego> …�
 - [ ] El juego aparece en `/games` y en la Home, la ficha `/games/<id>` carga con `Partidas` y `Mejor global`, y `/salon` muestra su pestaña con el estado vacío «SÉ EL PRIMERO EN ENTRAR AL SALÓN DE LA FAMA» antes de la primera partida.
 - [ ] Tras guardar una partida, aparece en el top de la ficha, en `/salon` y en TOP y ACTIVIDAD de la Home.
 - [ ] Los demás juegos registrados siguen funcionando igual.
+- [ ] En un dispositivo táctil, el juego se controla por completo con el gamepad, con `FLECHAS` y con `JOYSTICK`, en vertical y en horizontal.
+- [ ] Las direcciones sin uso se ven atenuadas y el botón de acción solo aparece si el juego lo define.
 - [ ] Con 375 px de ancho el canvas cabe en el marco, mantiene la proporción y no hay scroll horizontal.
 - [ ] `git status` no muestra cambios dentro de `referencias/`.
 - [ ] `nav.tsx`, `hall-of-fame.tsx`, `session.ts` y `app/games/[id]/jugar/page.tsx` no tienen cambios en el diff (salvo que la spec lo justifique).

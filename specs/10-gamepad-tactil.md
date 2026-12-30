@@ -1,6 +1,6 @@
 # SPEC 10 — Gamepad táctil y pantalla de juego móvil
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 07, SPEC 08, SPEC 09
 > **Date:** 2026-12-30
 > **Objective:** Hacer jugables todos los juegos en móviles y tablets táctiles, con el juego arriba y un gamepad común abajo que caben en la pantalla sin scroll.
@@ -11,7 +11,7 @@ Los cuatro juegos solo se manejan con teclado (y ratón en Arkanoid), así que e
 
 El gamepad es **uno solo y vive en el reproductor**, no en cada juego. Emite los mismos eventos de teclado que los motores ya escuchan en `window`, así que ningún motor cambia y un juego nuevo solo declara qué tecla corresponde a cada control.
 
-La disposición final difiere de la referencia por decisión de Thais: la acción va a la **izquierda** y el movimiento a la **derecha**, con flechas o joystick a elección.
+La disposición final difiere de la referencia por decisión de Thais: el movimiento va a la **izquierda**, con flechas o joystick a elección, y la acción a la **derecha**.
 
 Esta spec también parte de las skins (`skins.ts`, `use-skin.ts`, `skin-select.tsx`), que no tienen spec numerada. Al escribirla están en la rama `03-agente-skin-designer` y no en `main`.
 
@@ -21,11 +21,11 @@ Esta spec también parte de las skins (`skins.ts`, `use-skin.ts`, `skin-select.t
 
 - Modo táctil del reproductor en `/games/[id]/jugar`, activo cuando el puntero principal es táctil: `@media (pointer: coarse)`. Incluye teléfonos y tablets, sin mirar el ancho.
 - Componente `TouchGamepad`, igual en diseño, tamaño y ubicación en todos los juegos.
-- Control de movimiento a la derecha, en dos variantes: `FLECHAS` (por defecto) y `JOYSTICK`.
-- Botón de acción a la izquierda. En Arkanoid y Snake no se muestra y su hueco queda vacío.
+- Control de movimiento a la izquierda, en dos variantes: `FLECHAS` (por defecto) y `JOYSTICK`.
+- Botón de acción a la derecha. En Arkanoid y Snake no se muestra y su hueco queda vacío.
 - Barra compacta con puntuación, vidas, nivel y botón de pausa.
 - Panel de pausa a pantalla completa con `REANUDAR`, skin, tipo de control, `FIN` y `SALIR`.
-- Vertical: barra, juego y gamepad, de arriba abajo. Horizontal: acción a la izquierda, juego al centro y movimiento a la derecha, con la barra encima del juego.
+- Vertical: barra, juego y gamepad, de arriba abajo. Horizontal: movimiento a la izquierda, juego al centro y acción a la derecha, con la barra encima del juego.
 - Nav y footer ocultos mientras se juega en modo táctil.
 - Preferencia de control guardada en el dispositivo y común a todos los juegos.
 - Modal `FIN DEL JUEGO` utilizable en pantallas bajas, con scroll interno si no cabe.
@@ -54,7 +54,7 @@ export type TouchDirection = "up" | "down" | "left" | "right";
 export type TouchControls = {
   /** Tecla (`event.code`) de cada dirección. Una dirección ausente se ve atenuada y no responde. */
   directions: Partial<Record<TouchDirection, string>>;
-  /** Botón izquierdo. Sin `action` no se muestra. */
+  /** Botón de la derecha. Sin `action` no se muestra. */
   action?: { code: string; label: string };
   /** Direcciones que repiten `keydown` mientras se mantienen pulsadas. */
   repeat?: TouchDirection[];
@@ -72,14 +72,14 @@ export type TouchControlId = "arrows" | "joystick"; // por defecto: "arrows"
 
 Asignación por juego:
 
-| `id`       | ←           | →            | ↑         | ↓           | Acción (izquierda)  | `repeat`                | `diagonals` |
+| `id`       | ←           | →            | ↑         | ↓           | Acción (derecha)    | `repeat`                | `diagonals` |
 | ---------- | ----------- | ------------ | --------- | ----------- | ------------------- | ----------------------- | ----------- |
 | `rocas`    | `ArrowLeft` | `ArrowRight` | `ArrowUp` | —           | `Space` · `DISPARO` | —                       | Sí          |
 | `tetris`   | `ArrowLeft` | `ArrowRight` | `Space`   | `ArrowDown` | `ArrowUp` · `ROTAR` | `left`, `right`, `down` | No          |
 | `arkanoid` | `ArrowLeft` | `ArrowRight` | —         | —           | —                   | —                       | No          |
 | `snake`    | `ArrowLeft` | `ArrowRight` | `ArrowUp` | `ArrowDown` | —                   | —                       | No          |
 
-En Tetris táctil el botón izquierdo rota y `↑` hace la caída. En teclado no cambia nada.
+En Tetris táctil el botón de acción rota y `↑` hace la caída. En teclado no cambia nada.
 
 ### Reglas de entrada
 
@@ -138,7 +138,7 @@ En Tetris táctil el botón izquierdo rota y `↑` hace la caída. En teclado no
 **Disposición**
 
 - [ ] En vertical, el juego queda arriba y el gamepad abajo en los cuatro juegos, con la misma posición y tamaño.
-- [ ] En horizontal, el juego queda al centro, la acción a la izquierda y el movimiento a la derecha.
+- [ ] En horizontal, el juego queda al centro, el movimiento a la izquierda y la acción a la derecha.
 - [ ] No hay scroll vertical ni horizontal al jugar a 320×480, 360×640, 390×664, 430×740, 768×1024, 568×256, 844×340 y 1024×768.
 - [ ] En esos tamaños el gamepad no tapa el juego y el canvas se ve completo en 4:3.
 - [ ] En un teléfono con muesca, ningún control queda debajo de ella ni de la barra de gestos.
@@ -148,7 +148,7 @@ En Tetris táctil el botón izquierdo rota y `↑` hace la caída. En teclado no
 **Controles**
 
 - [ ] En Asteroides se puede rotar, propulsar y disparar al mismo tiempo.
-- [ ] En Tetris el botón izquierdo rota una vez por toque y `↑` hace una sola caída por gesto.
+- [ ] En Tetris el botón de acción rota una vez por toque y `↑` hace una sola caída por gesto.
 - [ ] En Tetris, mantener `←`, `→` o `↓` repite el movimiento.
 - [ ] En Arkanoid `←` y `→` mueven la paleta mientras se mantienen, y tocar el canvas no la mueve.
 - [ ] En Snake cualquier dirección válida inicia la partida y los giros responden.
@@ -174,11 +174,11 @@ En Tetris táctil el botón izquierdo rota y `↑` hace la caída. En teclado no
 
 ## Decisiones
 
-- **Sí:** acción a la izquierda y movimiento a la derecha. Lo pidió Thais y sustituye la posición dibujada en la referencia.
+- **Sí:** movimiento a la izquierda y acción a la derecha, como en un mando clásico. La primera versión iba al revés, y se invirtió tras probarla en un teléfono real.
 - **Sí:** elegir entre flechas y joystick, en el panel de pausa y con flechas por defecto, que son más precisas en Tetris y Snake.
 - **No:** los cuatro botones derechos de la referencia. Los juegos usan una sola acción.
 - **Sí:** ocultar la acción en Arkanoid y Snake. El hueco se conserva para que el movimiento no cambie de lugar.
-- **Sí:** en Tetris táctil, el botón izquierdo rota y `↑` hace la caída.
+- **Sí:** en Tetris táctil, el botón de acción rota y `↑` hace la caída.
 - **No:** arrastrar el dedo en Arkanoid. Todos los juegos se controlan igual.
 - **Sí:** barra compacta, con skin, `FIN` y `SALIR` en el panel de pausa. Da más espacio al juego.
 - **Sí:** disposición horizontal propia. Se descartó pedir al jugador que gire el teléfono.
@@ -186,6 +186,8 @@ En Tetris táctil el botón izquierdo rota y `↑` hace la caída. En teclado no
 - **Sí:** eventos de teclado sintéticos. Se descartó ampliar `GameInstance` con un método de entrada porque obligaría a tocar los cuatro motores.
 - **Sí:** `touch` obligatorio en `GameMeta`. TypeScript avisa si a un juego nuevo le faltan los controles.
 - **Sí:** girar no pausa la partida. Solo se sueltan las teclas.
+- **Sí:** `allowedDevOrigins: ["192.168.*.*"]` en `next.config.ts`. Añadido durante la implementación: sin él, `next dev` bloquea el JavaScript al abrir la página desde un móvil por la red local y el juego no arranca. No afecta a producción.
+- **Sí:** `interactiveWidget: "resizes-content"` en el `viewport` de `jugar/page.tsx`. Añadido durante la implementación: en Android la página se encoge con el teclado abierto y se llega a `GUARDAR PUNTUACIÓN`.
 
 ## Riesgos
 
