@@ -11,6 +11,8 @@ import {
   useUser,
   type SaveResult,
 } from "../_lib/session";
+import { useSkin } from "../_lib/use-skin";
+import { SkinSelect } from "./skin-select";
 
 const initialStats = (lives: number): GameStats => ({
   score: 0,
@@ -24,6 +26,7 @@ const initialStats = (lives: number): GameStats => ({
  */
 export function GamePlayer({ game }: { game: Game }) {
   const user = useUser();
+  const skin = useSkin();
   const GameView = PLAYABLE_GAMES[game.id];
   const meta = GAME_META[game.id];
   const controlsRef = useRef<GameControls | null>(null);
@@ -92,6 +95,7 @@ export function GamePlayer({ game }: { game: Game }) {
           </div>
         </div>
         <div className="hud-actions">
+          {meta.skins && <SkinSelect />}
           <button className="btn yellow" onClick={() => setPaused((p) => !p)}>
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
@@ -112,6 +116,7 @@ export function GamePlayer({ game }: { game: Game }) {
           <GameView
             key={runKey}
             paused={paused}
+            skin={skin}
             controlsRef={controlsRef}
             onStats={setStats}
             onGameOver={(finalScore) => {

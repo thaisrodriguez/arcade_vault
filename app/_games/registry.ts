@@ -19,23 +19,29 @@ export type GameMeta = {
   controls: string;
   /** Vidas iniciales del HUD, antes del primer `onStats`. */
   lives: number;
+  /** Solo en los juegos con las tres skins hechas: muestra el selector. */
+  skins?: true;
 };
 
 export const GAME_META: Record<string, GameMeta> = {
   rocas: {
     controls: "← → ROTAR · ↑ PROPULSAR · ESPACIO DISPARAR",
     lives: 3,
+    skins: true,
   },
   tetris: {
     controls: "← → MOVER · ↑ ROTAR · ↓ BAJAR · ESPACIO CAÍDA",
     lives: 1,
+    skins: true,
   },
   arkanoid: {
     controls: "MOUSE O ← → MOVER LA PALETA",
     lives: 3,
+    skins: true,
   },
   snake: {
     controls: "FLECHAS O WASD · PULSA UNA DIRECCIÓN PARA EMPEZAR",
     lives: 1,
+    skins: true,
   },
 };

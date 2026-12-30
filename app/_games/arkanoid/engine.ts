@@ -1,4 +1,6 @@
+import type { SkinId } from "../skins";
 import type { GameCallbacks, GameInstance } from "../types";
+import { drawScene } from "./draw";
 import {
   BALL_SIZE,
   BASE_BALL_VX,
@@ -10,7 +12,6 @@ import {
   CANVAS_H,
   CANVAS_W,
   EXPLOSION_DURATION,
-  EXPLOSION_FRAMES,
   INITIAL_LIVES,
   LEVELS,
   MAX_BOUNCE_DEG,
@@ -19,14 +20,13 @@ import {
   PADDLE_W,
   PADDLE_Y,
   POINTS_PER_BLOCK,
-  SPRITES,
   SPRITESHEET_URL,
   type Ball,
   type Block,
   type Explosion,
   type Paddle,
-  type SpriteRect,
 } from "./entities";
+import { ARKANOID_SKINS } from "./skins";
 
 // Teclas del juego: se les cancela la acción por defecto (scroll, foco).
 const GAME_KEYS = new Set(["ArrowLeft", "ArrowRight"]);
@@ -57,10 +57,11 @@ function collideAABB(ball: Ball, block: Block) {
 export function createArkanoid(
   canvas: HTMLCanvasElement,
   callbacks: GameCallbacks,
+  skin: SkinId,
 ): GameInstance {
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    return { pause() {}, resume() {}, end() {}, destroy() {} };
+    return { pause() {}, resume() {}, end() {}, setSkin() {}, destroy() {} };
   }
 
   // ── Estado ──────────────────────────────────────────────────────────────────
@@ -92,6 +93,7 @@ export function createArkanoid(
   let raf = 0;
   let lastTime: number | null = null;
   let lastStats = "";
+  let palette = ARKANOID_SKINS[skin];
 
   const sheet = new Image();
 
@@ -260,32 +262,10 @@ export function createArkanoid(
   }
 
   // ── Dibujo ──────────────────────────────────────────────────────────────────
-  function drawRect(
-    rect: SpriteRect,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-  ) {
-    ctx!.drawImage(sheet, rect.sx, rect.sy, rect.sw, rect.sh, x, y, w, h);
-  }
-
   function draw() {
     if (!ctx) return;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    if (!ready) return;
-
-    for (const b of blocks)
-      if (b.alive) drawRect(SPRITES.blocks[b.color], b.x, b.y, b.w, b.h);
-
-    for (const exp of explosions) {
-      const i = Math.min(Math.floor((exp.elapsed / EXPLOSION_DURATION) * 4), 3);
-      drawRect(EXPLOSION_FRAMES[exp.color][i], exp.x, exp.y, exp.w, exp.h);
-    }
-
-    drawRect(SPRITES.paddle, paddle.x, paddle.y, paddle.w, paddle.h);
-    drawRect(SPRITES.ball, ball.x, ball.y, ball.w, ball.h);
+    const scene = { paddle, ball, blocks, explosions };
+    drawScene(ctx, scene, palette, ready ? sheet : null);
   }
 
   // ── Bucle principal ─────────────────────────────────────────────────────────
@@ -333,6 +313,11 @@ export function createArkanoid(
     end() {
       if (destroyed) return;
       finish();
+    },
+    setSkin(next) {
+      if (destroyed) return;
+      palette = ARKANOID_SKINS[next];
+      draw(); // el bucle no pinta en pausa
     },
     destroy() {
       if (destroyed) return;

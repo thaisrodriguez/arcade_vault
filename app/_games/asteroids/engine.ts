@@ -1,3 +1,4 @@
+import type { SkinId } from "../skins";
 import type { GameCallbacks, GameInstance } from "../types";
 import {
   Asteroid,
@@ -14,6 +15,7 @@ import {
   W,
   type Keys,
 } from "./entities";
+import { ASTEROIDS_SKINS } from "./skins";
 
 type State = "playing" | "dead" | "gameover";
 
@@ -23,9 +25,11 @@ const GAME_KEYS = new Set(["ArrowUp", "ArrowLeft", "ArrowRight", "Space"]);
 const START_LIVES = 3;
 const START_ASTEROIDS = 4;
 
-function isTextTarget(target: EventTarget | null) {
+function isFormTarget(target: EventTarget | null) {
   return (
-    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
   );
 }
 
@@ -37,10 +41,11 @@ function isTextTarget(target: EventTarget | null) {
 export function createAsteroids(
   canvas: HTMLCanvasElement,
   callbacks: GameCallbacks,
+  skin: SkinId,
 ): GameInstance {
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    return { pause() {}, resume() {}, end() {}, destroy() {} };
+    return { pause() {}, resume() {}, end() {}, setSkin() {}, destroy() {} };
   }
 
   // ── Entrada ─────────────────────────────────────────────────────────────────
@@ -54,7 +59,7 @@ export function createAsteroids(
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (finished || isTextTarget(e.target)) return;
+    if (finished || isFormTarget(e.target)) return;
     if (GAME_KEYS.has(e.code)) e.preventDefault();
     if (paused) return;
     if (!keys[e.code]) justPressed[e.code] = true;
@@ -62,9 +67,10 @@ export function createAsteroids(
   }
 
   function onKeyUp(e: KeyboardEvent) {
-    if (finished || isTextTarget(e.target)) return;
+    if (finished) return;
+    keys[e.code] = false; // también si el foco pasó a un campo con la tecla pulsada
+    if (isFormTarget(e.target)) return;
     if (GAME_KEYS.has(e.code)) e.preventDefault();
-    keys[e.code] = false;
   }
 
   // ── Estado ──────────────────────────────────────────────────────────────────
@@ -87,6 +93,7 @@ export function createAsteroids(
   let raf = 0;
   let lastTime: number | null = null;
   let lastStats = "";
+  let palette = ASTEROIDS_SKINS[skin];
 
   function emitStats() {
     const key = `${score}|${lives}|${level}`;
@@ -228,18 +235,18 @@ export function createAsteroids(
   // ── Draw ────────────────────────────────────────────────────────────────────
   function draw() {
     if (!ctx) return;
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, W, H);
 
-    particles.forEach((p) => p.draw(ctx));
-    asteroids.forEach((a) => a.draw(ctx));
-    powerUps.forEach((p) => p.draw(ctx));
-    bullets.forEach((b) => b.draw(ctx));
-    ship.draw(ctx);
+    particles.forEach((p) => p.draw(ctx, palette));
+    asteroids.forEach((a) => a.draw(ctx, palette));
+    powerUps.forEach((p) => p.draw(ctx, palette));
+    bullets.forEach((b) => b.draw(ctx, palette));
+    ship.draw(ctx, palette);
 
     // Único texto del canvas: el contador del power-up (el HUD lo pone la plataforma).
     if (ship.tripleShot > 0 && !finished) {
-      ctx.fillStyle = "#0ff";
+      ctx.fillStyle = palette.counter;
       ctx.font = "15px monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
@@ -280,6 +287,11 @@ export function createAsteroids(
     end() {
       if (destroyed) return;
       finish();
+    },
+    setSkin(next) {
+      if (destroyed) return;
+      palette = ASTEROIDS_SKINS[next];
+      draw(); // el bucle no pinta en pausa
     },
     destroy() {
       if (destroyed) return;

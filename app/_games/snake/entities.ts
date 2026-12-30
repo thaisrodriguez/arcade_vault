@@ -11,6 +11,13 @@ export const ROWS = CANVAS_H / CELL; // 24
 export type Cell = { x: number; y: number }; // x: 0..31, y: 0..23
 export type Direction = "up" | "down" | "left" | "right";
 
+export const VECTORS: Record<Direction, Cell> = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+
 /** Serpiente inicial, de la cabeza a la cola. Mira a la derecha. */
 export const INITIAL_SNAKE: readonly Cell[] = [
   { x: 16, y: 12 },
@@ -26,16 +33,16 @@ export const FRUITS_PER_LEVEL = 5;
 export const BASE_SPEED = 8; // celdas/s en el nivel 1, +1 por nivel
 export const MAX_SPEED = 18; // celdas/s, desde el nivel 11
 
-/** Lado de la caja donde se dibuja la pieza, centrada en su celda. */
-export const FRUIT_BOX = 30;
-
 export const FRUITS_URL = "/games/snake/fruits.png";
 
 /** Fila del medio (pixel art) de fruits.png: `y` y `h` son iguales en todos los recortes. */
 export const FRUIT_SY = 136;
 export const FRUIT_SH = 160;
+/** Lado, en la hoja, de cada bloque del pixel art. */
+export const FRUIT_BLOCK = 10;
 
 export type FruitSprite = { name: string; x: number; w: number };
+export type Food = { cell: Cell; sprite: FruitSprite };
 
 // Cajas de `referencias/snake-assets/sprites.js`, con los nombres corregidos.
 export const FRUITS: readonly FruitSprite[] = [
