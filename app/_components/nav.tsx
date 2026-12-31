@@ -44,14 +44,17 @@ export function Nav() {
         ) : (
           <Link href="/auth" className="btn auth-btn">Iniciar Sesión</Link>
         )}
-        <button className="btn ghost hamburger" onClick={() => setOpen(true)} aria-label="Menú">
-          ≡
-        </button>
+        <button className="btn ghost hamburger" onClick={() => setOpen(true)} aria-label="Menú"></button>
       </nav>
 
       <div className={"av-mobile-backdrop" + (open ? " open" : "")} onClick={close}></div>
       <aside className={"av-mobile-panel" + (open ? " open" : "")} aria-hidden={!open}>
-        <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>MENÚ</div>
+        <div className="panel-head pixel neon-cyan">
+          MENÚ
+          <button className="btn ghost panel-close" onClick={close} aria-label="Cerrar menú">
+            ×
+          </button>
+        </div>
         <Link href="/" className={isHome ? "active" : ""} onClick={close}>Inicio</Link>
         <Link href="/games" className={isLibrary ? "active" : ""} onClick={close}>Biblioteca</Link>
         <Link href="/salon" className={isHall ? "active" : ""} onClick={close}>Salón de la Fama</Link>
@@ -59,6 +62,17 @@ export function Nav() {
         <Link href="/auth" className={isAuth ? "active" : ""} onClick={close}>
           {user ? "Cuenta" : "Iniciar Sesión"}
         </Link>
+        {user && (
+          <button
+            className="panel-signout"
+            onClick={() => {
+              close();
+              signOut();
+            }}
+          >
+            Cerrar sesión
+          </button>
+        )}
         <div style={{ flex: 1 }}></div>
         <div className="pixel" style={{ fontSize: 9, color: "var(--ink-faint)", letterSpacing: "0.16em" }}>
           CRÉDITOS · 03

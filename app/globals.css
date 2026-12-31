@@ -191,11 +191,32 @@ a { color: inherit; text-decoration: none; }
 .av-nav .auth-btn { margin-left: 16px; }
 .av-nav .hamburger { display: none; }
 
-@media (max-width: 840px) {
-  .av-nav { padding: 12px 16px; }
+/* Por debajo de este ancho no caben los enlaces, los créditos y un nombre de 10 letras. */
+@media (max-width: 1023px) {
+  .av-nav {
+    gap: 12px;
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+  }
   .av-nav .links { display: none; }
   .av-nav .coin-counter { display: none; }
-  .av-nav .hamburger { display: inline-flex; }
+  .av-nav .hamburger { display: inline-flex; min-height: 40px; padding: 0 16px; }
+  .av-nav .hamburger::after { content: ""; width: 16px; height: 2px; background: currentColor; box-shadow: 0 -6px, 0 6px; }
+  .av-nav .logo-mark { flex: none; }
+  .av-nav .auth-btn, .av-nav .hamburger { flex: none; white-space: nowrap; }
+}
+@media (max-width: 480px) {
+  .av-nav { gap: 8px; }
+  .av-nav .spacer { display: none; }
+  .av-nav .logo { margin-right: auto; }
+  .av-nav .logo-text { font-size: 11px; letter-spacing: 0.04em; }
+  .av-nav .auth-btn { margin-left: 0; padding: 12px 10px; font-size: 9px; letter-spacing: 0.02em; }
+}
+/* El cuadro es solo adorno: a 320 px deja su sitio a los botones. */
+@media (max-width: 350px) { .av-nav .logo-mark { display: none; } }
+@media (pointer: coarse) {
+  .av-nav .logo, .av-nav .btn { min-height: 44px; }
+  .av-nav .hamburger { min-width: 44px; }
+  .av-nav .links a { display: flex; align-items: center; min-height: 44px; }
 }
 
 .av-mobile-panel {
@@ -205,12 +226,18 @@ a { color: inherit; text-decoration: none; }
   background: var(--bg-2);
   border-left: 1px solid var(--line);
   z-index: 60;
-  padding: 24px 20px;
+  padding:
+    max(16px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px))
+    max(24px, env(safe-area-inset-bottom, 0px)) 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transform: translateX(100%);
   transition: transform 220ms ease;
   display: flex; flex-direction: column; gap: 8px;
 }
 .av-mobile-panel.open { transform: translateX(0); }
+.av-mobile-panel .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 11px; }
+.av-mobile-panel .panel-close { width: 44px; height: 44px; padding: 0; font-size: 14px; letter-spacing: 0; }
 .av-mobile-panel a {
   padding: 14px 12px;
   font-family: var(--pixel);
@@ -219,6 +246,13 @@ a { color: inherit; text-decoration: none; }
   border-bottom: 1px dashed var(--line-2);
 }
 .av-mobile-panel a.active { color: var(--cyan); }
+.av-mobile-panel .panel-signout {
+  min-height: 48px; padding: 14px 12px;
+  border: 0; background: none;
+  font-family: var(--pixel); font-size: 11px; text-align: left;
+  color: var(--magenta);
+  cursor: pointer;
+}
 .av-mobile-backdrop {
   position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 55;
   opacity: 0; pointer-events: none; transition: opacity 180ms;
@@ -879,6 +913,7 @@ a { color: inherit; text-decoration: none; }
   align-items: end;
 }
 @media (max-width: 720px) { .podium { grid-template-columns: 1fr; } }
+@media (pointer: coarse) { .hall-tabs .chip { min-height: 44px; } }
 .podium-slot {
   position: relative;
   border: 1px solid var(--line);
@@ -939,13 +974,25 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 720px) {
-  .hall-table .th, .hall-table .tr { grid-template-columns: 50px 1fr 90px 90px; font-size: 12px; padding: 10px 12px; }
+  .hall-table .th, .hall-table .tr { grid-template-columns: 60px 1fr 120px 80px; padding: 10px 12px; }
+  .hall-table .tr { font-size: 12px; }
+  .hall-table .tr.you { padding-left: 9px; }
+  .hall-table .tr.you-label { padding: 8px 12px; }
   .av-grid { padding: 0 16px; }
   .av-hero { padding: 36px 16px 16px; }
   .av-filters { padding: 0 16px; }
   .av-hall { padding: 0 16px; }
   .av-detail { padding: 0 16px; margin: 24px auto; }
   .av-player { padding: 0 16px 32px; }
+}
+/* En el teléfono no caben cuatro columnas: la fecha baja a una segunda línea, bajo el jugador. */
+@media (max-width: 480px) {
+  .hall-table .th, .hall-table .tr { grid-template-columns: 48px 1fr auto; row-gap: 4px; }
+  .hall-table .th { font-size: 9px; letter-spacing: 0.04em; }
+  .hall-table .tr.you-label { line-height: 1.6; letter-spacing: 0.08em; }
+  .hall-table :is(.th, .tr) > :nth-child(1) { grid-row: 1 / 3; }
+  .hall-table :is(.th, .tr) > :nth-child(3) { grid-area: 1 / 3 / 3 / 4; text-align: right; }
+  .hall-table :is(.th, .tr) > :nth-child(4) { grid-area: 2 / 2; }
 }
 
 /* misc */
@@ -1162,6 +1209,14 @@ a { color: inherit; text-decoration: none; }
 .top-row.top3::before { background: linear-gradient(90deg, rgba(217,122,58,0.10), transparent); }
 .tp-g { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--ink-faint); white-space: nowrap; }
 .tp-p, .tp-g, .tp-s, .tp-rk { position: relative; z-index: 1; }
+@media (max-width: 480px) {
+  .ac-head { flex-wrap: wrap; }
+  .ac-title { white-space: normal; }
+  /* Puesto y nombre arriba; juego y puntaje debajo. */
+  .top-row { grid-template-columns: 36px 1fr auto; gap: 6px; }
+  .tp-p { grid-column: 2 / -1; }
+  .tp-g { grid-column: 2; }
+}
 
 /* ===== PRICING ===== */
 .pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: stretch; }
@@ -1179,6 +1234,7 @@ a { color: inherit; text-decoration: none; }
   border: 1px dashed rgba(0,255,136,0.3);
   pointer-events: none;
 }
+@media (max-width: 350px) { .price-card { padding-inline: 12px; } }
 .pc-label { font-size: 9px; letter-spacing: 0.22em; color: var(--ink-dim); }
 .pc-name { font-size: 16px; letter-spacing: 0.08em; color: var(--green); text-shadow: 0 0 10px rgba(0,255,136,0.5); }
 .pc-amount { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
@@ -1373,6 +1429,9 @@ a { color: inherit; text-decoration: none; }
 .podium-slot.empty { border-style: dashed; box-shadow: none; }
 .podium-slot.empty .rank-num { opacity: 0.45; }
 .podium-slot .empty-msg { font-family: var(--pixel); font-size: 8px; line-height: 1.8; letter-spacing: 0.1em; color: var(--ink-faint); margin-top: 10px; }
+@media (pointer: coarse), (max-width: 720px) {
+  .podium-slot .empty-msg { font-size: 10px; color: var(--ink-dim); }
+}
 @media (prefers-reduced-motion: reduce) {
   .hall-empty .blink { animation: none; }
 }

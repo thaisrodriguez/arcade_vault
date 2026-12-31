@@ -18,6 +18,7 @@ Always use /frontend-design to design the user interfaces.
 - `game-planner` (`.claude/agents/game-planner.md`) decides which game to add next, before `/add-game`. It keeps the suggestions and their status in `referencias/to-do.md`, and its history in `.claude/agent-memory/game-planner/`.
 - `game-jam` (`.claude/agents/game-jam.md`) writes one draft spec for a given game, theme and approach. Launch it through `/game-jam`, not on its own.
 - `skin-designer` (`.claude/agents/skin-designer.md`) implements the `neon`, `retro` and `classic` skins, readable in dark mode, for the one game Thais names. Always pass each agent a single game, never all of them. For several games, launch one agent per game in parallel, never two on the same game. If the shared base (`app/_games/skins.ts`) does not exist yet, finish one game first. `referencias/game-skins.md` tracks which games already have skins.
+- `mobile-porter` (`.claude/agents/mobile-porter.md`) reviews and adapts one screen for phone and tablet without hurting desktop, following SPEC 10. Pass it a single target: a game id, a route or the nav. For several, launch one agent per target, never two on the same one. `referencias/mobile-review.md` tracks the state of each screen.
 
 ## Next.js version warning
 
@@ -37,6 +38,7 @@ Always use /frontend-design to design the user interfaces.
 - `npm run dev` — development server
 - `npm run build` — production build
 - `npm run lint` — ESLint
+- `node scripts/mobile-check.mjs <game id | /route>` — checks a screen on phone, tablet and desktop sizes in headless Chrome (needs the app running)
 
 There is no test runner configured. Environment variables are documented in `.env.example` (copy to `.env.local`).
 
@@ -67,7 +69,7 @@ A `PostToolUse` hook (`.claude/hooks/format-and-lint.sh`) runs Prettier and `esl
 
 `specs/` holds the spec-driven design history (01 → 09): MVP screens, home, about + contact, Supabase auth, the games, and the shared games-table/leaderboard schema. `specs/game-jam/<game-id>/` holds competing game jam drafts; only numbered specs get implemented.
 
-`referencias/` holds source material (design templates, original games, assets). Don't modify it, except `implemented-games.md` and `to-do.md` (maintained by `game-planner`) and `game-skins.md` (maintained by `skin-designer`).
+`referencias/` holds source material (design templates, original games, assets). Don't modify it, except `implemented-games.md` and `to-do.md` (maintained by `game-planner`), `game-skins.md` (maintained by `skin-designer`) and `mobile-review.md` (maintained by `mobile-porter`).
 
 ## Conventions
 
